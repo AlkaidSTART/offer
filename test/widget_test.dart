@@ -26,6 +26,7 @@ void main() {
       await t.pumpAndSettle();
     }
 
+    await tap(find.text('开始使用'));
     expect(find.text('我的投递'), findsOneWidget);
     await t.enterText(find.byType(TextField).first, '微信');
     await t.pumpAndSettle();

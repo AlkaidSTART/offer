@@ -1,7 +1,11 @@
 import 'dart:ui';
 
+import 'package:animations/animations.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+
+import 'motion.dart';
 
 const mint = Color(0xffc8f1e7),
     ink = Color(0xff205650),
@@ -19,7 +23,8 @@ class Surface extends StatelessWidget {
         if (!dark(context))
           SvgPicture.asset('assets/ribbon.svg', fit: BoxFit.fill),
         SafeArea(
-          child: Center(
+          child: Align(
+            alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 620),
               child: child,
@@ -45,7 +50,9 @@ class Glass extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) {
-    final box = DecoratedBox(
+    final box = AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
         color:
@@ -144,7 +151,12 @@ Widget section(String title, {VoidCallback? onTap, bool open = true}) =>
               ),
             ),
             if (onTap != null)
-              Icon(open ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down),
+              AnimatedRotation(
+                turns: open ? 0 : 0.5,
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                child: const Icon(Icons.keyboard_arrow_up),
+              ),
           ],
         ),
       ),
@@ -170,7 +182,11 @@ Widget heading(String title, {String? subtitle, Widget? action}) => Padding(
           ],
         ),
       ),
-      ?action,
+      if (action != null)
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 144),
+          child: action,
+        ),
     ],
   ),
 );
@@ -179,35 +195,43 @@ Widget pill(
   VoidCallback tap, {
   bool selected = false,
   IconData? icon,
-}) => Glass(
-  TextButton(
-    onPressed: tap,
-    style: TextButton.styleFrom(
-      foregroundColor: selected ? ink : null,
-      minimumSize: const Size(52, 40),
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+}) => PressScale(
+  scale: 0.95,
+  haptic: true,
+  child: Glass(
+    TextButton(
+      onPressed: tap,
+      style: TextButton.styleFrom(
+        foregroundColor: selected ? ink : null,
+        minimumSize: const Size(52, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+              ),
+            ),
           ),
-        ),
-        if (icon != null) Icon(icon, size: 19),
-      ],
+          if (icon != null) Icon(icon, size: 19),
+        ],
+      ),
     ),
+    radius: 40,
+    color: selected ? mint : null,
   ),
-  radius: 40,
-  color: selected ? mint : null,
 );
 Widget back() => const Align(
   alignment: Alignment.centerLeft,
-  child: Glass(BackButton(), radius: 30),
+  child: PressScale(scale: 0.93, child: Glass(BackButton(), radius: 30)),
 );
 Future<String?> choose(
   BuildContext c,
@@ -229,6 +253,193 @@ Future<String?> choose(
             title: Text(v),
             trailing: v == current ? const Icon(Icons.check) : null,
             onTap: () => Navigator.pop(context, v),
+          ),
+      ],
+    ),
+  ),
+);
+Future<String?> input(
+  BuildContext c,
+  String title,
+  String initial,
+  String hint,
+) {
+  var value = initial;
+  return showModal<String>(
+    context: c,
+    configuration: const FadeScaleTransitionConfiguration(
+      transitionDuration: Duration(milliseconds: 240),
+      reverseTransitionDuration: Duration(milliseconds: 180),
+    ),
+    builder: (c) => AlertDialog(
+      title: Text(title),
+      content: TextFormField(
+        initialValue: initial,
+        autofocus: true,
+        decoration: InputDecoration(hintText: hint),
+        onChanged: (s) => value = s,
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c), child: const Text('取消')),
+        TextButton(
+          onPressed: () => Navigator.pop(c, value.trim()),
+          child: const Text('保存'),
+        ),
+      ],
+    ),
+  );
+}
+
+class PageBody extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
+  final Widget? action;
+  final String? subtitle;
+  const PageBody(
+    this.title,
+    this.children, {
+    this.action,
+    this.subtitle,
+    super.key,
+  });
+  @override
+  Widget build(BuildContext context) => Surface(
+    SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 40),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          back(),
+          heading(title, action: action, subtitle: subtitle).enter(index: 0),
+          for (final (i, child) in children.indexed)
+            child.enter(index: i + 1, slideY: 0.04),
+        ],
+      ),
+    ),
+  );
+}
+
+Widget identity(String name, String role, String city) => group([
+  ListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+    leading: Logo(name),
+    title: Text(
+      name,
+      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+    ),
+    subtitle: Text([role, city].where((s) => s.isNotEmpty).join(' · ')),
+  ),
+]);
+
+const gap = SizedBox(height: 16);
+Future<T?> pushPage<T>(BuildContext c, Widget page) =>
+    Navigator.of(c).push<T>(sharedAxisRoute<T>(page));
+void notice(BuildContext c, String msg) => ScaffoldMessenger.of(c)
+  ..hideCurrentSnackBar()
+  ..showSnackBar(SnackBar(content: Text(msg)));
+Widget setting(IconData icon, String label, String value, VoidCallback? tap) =>
+    ListTile(
+      leading: Icon(icon, color: const Color(0xff468472)),
+      title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (value.isNotEmpty)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 130),
+              child: Text(value, maxLines: 2, overflow: TextOverflow.ellipsis),
+            ),
+          if (tap != null) const Icon(Icons.chevron_right, size: 20),
+        ],
+      ),
+      onTap: tap,
+    );
+Widget findBox(String hint, ValueChanged<String> onChanged) => Glass(
+  TextField(
+    decoration: InputDecoration(
+      prefixIcon: const Icon(Icons.search),
+      hintText: hint,
+      border: InputBorder.none,
+    ),
+    onChanged: onChanged,
+  ),
+  radius: 40,
+  blur: true,
+);
+Widget primary(String text, VoidCallback? onTap) => Padding(
+  padding: const EdgeInsets.only(top: 22),
+  child: PressScale(
+    scale: 0.97,
+    haptic: onTap != null,
+    child: Glass(
+      FilledButton(
+        onPressed: onTap,
+        style: FilledButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          foregroundColor: ink,
+          minimumSize: const Size.fromHeight(54),
+        ),
+        child: Text(text),
+      ),
+      color: onTap == null ? Colors.grey.shade300 : mint.withValues(alpha: .89),
+      blur: true,
+      radius: 38,
+    ),
+  ),
+);
+Widget heroArt(IconData icon) => SizedBox(
+  height: 182,
+  child: Center(
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        for (final i in [2, 1, 0])
+          Transform.translate(
+            offset: Offset(i * 21 - 21, 15 - i * 16),
+            child: Transform.rotate(
+              angle: -.15,
+              child:
+                  Glass(
+                        SizedBox(
+                          width: 124,
+                          height: 96,
+                          child: i == 0
+                              ? Icon(
+                                  icon,
+                                  color: const Color(0xff429c83),
+                                  size: 52,
+                                )
+                              : null,
+                        ),
+                        color: [
+                          const Color(0xc5c2f5e7),
+                          const Color(0x99acf1ed),
+                          const Color(0x998bd2ef),
+                        ][i],
+                        radius: 24,
+                        blur: true,
+                      )
+                      .animate(delay: ((2 - i) * 90).ms)
+                      .fadeIn(duration: 340.ms, curve: Curves.easeOutCubic)
+                      .scale(
+                        begin: const Offset(0.84, 0.84),
+                        end: const Offset(1, 1),
+                        duration: 420.ms,
+                        curve: Curves.easeOutBack,
+                      )
+                      .slideY(
+                        begin: 0.18,
+                        end: 0,
+                        duration: 380.ms,
+                        curve: Curves.easeOutCubic,
+                      )
+                      .then()
+                      .shimmer(
+                        delay: i == 0 ? 120.ms : 0.ms,
+                        duration: i == 0 ? 750.ms : 0.ms,
+                        color: Colors.white.withValues(alpha: 0.35),
+                      ),
+            ),
           ),
       ],
     ),
