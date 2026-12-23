@@ -43,12 +43,13 @@ class MyApp extends StatelessWidget {
       brightness: b,
       colorScheme: ColorScheme.fromSeed(seedColor: ink, brightness: b),
       scaffoldBackgroundColor: b == Brightness.dark
-          ? const Color(0xff121917)
-          : const Color(0xfff8f7f6),
+          ? const Color(0xff090b0f)
+          : const Color(0xfff2f2f7),
       fontFamilyFallback: const ['PingFang SC', 'Noto Sans CJK SC'],
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: b == Brightness.dark ? Colors.white : Colors.black87,
+          foregroundColor:
+              b == Brightness.dark ? Colors.white : const Color(0xff1e293b),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -245,13 +246,21 @@ class _HomeState extends ConsumerState<Home> {
       }),
       decoration: InputDecoration(
         hintText: '搜索公司或岗位',
-        prefixIcon: const Icon(Icons.search),
+        hintStyle: TextStyle(color: dark(context) ? Colors.white54 : muted),
+        prefixIcon: Icon(
+          Icons.search,
+          color: dark(context) ? Colors.white60 : muted,
+        ),
         border: InputBorder.none,
+        contentPadding: const EdgeInsets.symmetric(vertical: 14),
         suffixIcon: searches[i].text.isEmpty
             ? (i == 0
                   ? IconButton(
                       tooltip: '筛选阶段',
-                      icon: const Icon(Icons.tune),
+                      icon: Icon(
+                        Icons.tune,
+                        color: dark(context) ? Colors.white60 : muted,
+                      ),
                       onPressed: () async {
                         final choice = await choose(context, '筛选阶段', [
                           '全部',
@@ -282,65 +291,113 @@ class _HomeState extends ConsumerState<Home> {
       child: Row(spacing: 8, children: children),
     ),
   );
-  Widget record(Application a, {bool manage = false}) => ListTile(
-    contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 3),
-    leading: Logo(a.company),
-    title: Text(
-      a.company,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-    ),
-    subtitle: Text(
-      [a.role, a.city].where((s) => s.isNotEmpty).join(' · '),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    ),
-    trailing: ConstrainedBox(
-      constraints: BoxConstraints(
-        maxWidth: MediaQuery.sizeOf(context).width * .29,
+  Widget record(Application a, {bool manage = false}) {
+    final isDark = dark(context);
+    final customColor = a.events.first['color'] == null
+        ? null
+        : Color(
+            palette[(int.tryParse(a.events.first['color']!) ?? 0) %
+                palette.length],
+          );
+    final accent = customColor ?? stageColor(a.stage);
+    final highlightStage =
+        a.stage.startsWith('面试') || a.stage.startsWith('Offer');
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 6),
+      leading: Logo(a.company),
+      title: Text(
+        a.company,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 16.5,
+          fontWeight: FontWeight.w700,
+          color: isDark ? Colors.white : headingInk,
+        ),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Text(
-            a.status,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 15,
-              color: a.events.first['color'] == null
-                  ? null
-                  : Color(
-                      palette[(int.tryParse(a.events.first['color']!) ?? 0) %
-                          palette.length],
-                    ),
-            ),
+      subtitle: Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Text(
+          [a.role, a.city].where((s) => s.isNotEmpty).join(' · '),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 13,
+            color: isDark ? Colors.white60 : muted,
           ),
-          if (!manage)
-            Text(
-              a.time,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-        ],
+        ),
       ),
-    ),
-    onTap: () async {
-      if (manage) {
-        edit(old: a);
-        return;
-      }
-      final update = await Navigator.push<bool>(
-        context,
-        sharedAxisRoute<bool>(Timeline(a)),
-      );
-      if (mounted && update == true) edit(old: a);
-    },
-  );
+      trailing: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * .32,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            highlightStage
+                ? Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: isDark ? 0.22 : 0.11),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      a.status,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12.5,
+                        color: customColor ??
+                            (isDark ? const Color(0xff64d2ff) : accent),
+                      ),
+                    ),
+                  )
+                : Text(
+                    a.status,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13.5,
+                      color: customColor ?? (isDark ? Colors.white70 : muted),
+                    ),
+                  ),
+            if (!manage)
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text(
+                  a.time,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isDark
+                        ? Colors.white54
+                        : const Color(0xff94a3b8),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+      onTap: () async {
+        if (manage) {
+          edit(old: a);
+          return;
+        }
+        final update = await Navigator.push<bool>(
+          context,
+          sharedAxisRoute<bool>(Timeline(a)),
+        );
+        if (mounted && update == true) edit(old: a);
+      },
+    );
+  }
   final dragging = ValueNotifier(false);
   Widget dragCard(Application a) => LongPressDraggable<Application>(
     data: a,
@@ -509,7 +566,16 @@ class _HomeState extends ConsumerState<Home> {
             child: Column(
               children: [
                 if (index > 0)
-                  const Divider(indent: 14, endIndent: 14, height: 1),
+                  Divider(
+                    indent: 68,
+                    endIndent: 16,
+                    height: 1,
+                    thickness: 0.7,
+                    color: (dark(context)
+                            ? Colors.white
+                            : const Color(0xff0f172a))
+                        .withValues(alpha: dark(context) ? 0.08 : 0.06),
+                  ),
                 dragCard(rows[index]),
               ],
             ),
@@ -738,7 +804,7 @@ class _HomeState extends ConsumerState<Home> {
           () => pushPage(context, const ArchivePage(trash: true)),
         ),
         SwitchListTile.adaptive(
-          secondary: const Icon(Icons.vibration, color: Color(0xff468472)),
+          secondary: const Icon(Icons.vibration, color: green),
           title: const Text(
             '触觉震动',
             style: TextStyle(fontWeight: FontWeight.w600),
@@ -889,9 +955,35 @@ class _HomeState extends ConsumerState<Home> {
               ),
             ),
           ],
-          if (MediaQuery.viewInsetsOf(context).bottom == 0)
+          if (MediaQuery.viewInsetsOf(context).bottom == 0) ...[
             Positioned(
-              bottom: 12,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 96,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        (dark(context)
+                                ? const Color(0xff090b0f)
+                                : const Color(0xfff2f2f7))
+                            .withValues(alpha: 0),
+                        (dark(context)
+                                ? const Color(0xff090b0f)
+                                : const Color(0xfff2f2f7))
+                            .withValues(alpha: 0.88),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: 14,
               left: 12,
               right: 12,
               child: ValueListenableBuilder<bool>(
@@ -990,6 +1082,7 @@ class _HomeState extends ConsumerState<Home> {
                 ),
               ),
             ),
+          ],
         ],
       ),
     );

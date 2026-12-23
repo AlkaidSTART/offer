@@ -218,30 +218,29 @@ class _LiquidTabBarState extends State<LiquidTabBar>
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 332),
+        constraints: const BoxConstraints(maxWidth: 296),
         child: Container(
-          height: 66,
+          height: 60,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.08),
+                color: Colors.black.withValues(alpha: isDark ? 0.42 : 0.09),
                 blurRadius: 28,
-                offset: const Offset(0, 12),
+                offset: const Offset(0, 10),
                 spreadRadius: -4,
               ),
               BoxShadow(
-                color: widget.accent.withValues(alpha: isDark ? 0.12 : 0.24),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
-                spreadRadius: -6,
+                color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.04),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
               ),
             ],
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(999),
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(999),
@@ -249,17 +248,20 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: isDark
-                        ? [const Color(0xd8283431), const Color(0xe61c2523)]
+                        ? [
+                            const Color(0xff2c2c2e).withValues(alpha: 0.72),
+                            const Color(0xff1c1c1e).withValues(alpha: 0.64),
+                          ]
                         : [
-                            Colors.white.withValues(alpha: 0.78),
-                            Colors.white.withValues(alpha: 0.56),
+                            const Color(0xfff4f4f8).withValues(alpha: 0.66),
+                            const Color(0xffe8e8ef).withValues(alpha: 0.56),
                           ],
                   ),
                   border: Border.all(
                     color: isDark
-                        ? Colors.white.withValues(alpha: 0.14)
-                        : Colors.white.withValues(alpha: 0.94),
-                    width: 1.3,
+                        ? Colors.white.withValues(alpha: 0.18)
+                        : Colors.white.withValues(alpha: 0.90),
+                    width: 1.0,
                   ),
                 ),
                 child: Padding(
@@ -370,74 +372,51 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                           999,
                                         ),
                                         gradient: LinearGradient(
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
                                           colors: isDark
                                               ? [
-                                                  widget.accent.withValues(
-                                                    alpha: 0.30,
+                                                  Colors.white.withValues(
+                                                    alpha: 0.22,
                                                   ),
-                                                  widget.activeTint.withValues(
-                                                    alpha: 0.42,
+                                                  Colors.white.withValues(
+                                                    alpha: 0.11,
                                                   ),
                                                 ]
                                               : [
-                                                  widget.accent.withValues(
+                                                  Colors.white.withValues(
                                                     alpha: 0.96,
                                                   ),
-                                                  const Color(0xffaeead9)
-                                                      .withValues(alpha: 0.86),
+                                                  Colors.white.withValues(
+                                                    alpha: 0.78,
+                                                  ),
                                                 ],
                                         ),
                                         border: Border.all(
                                           color: isDark
-                                              ? widget.accent.withValues(
-                                                  alpha: 0.36,
+                                              ? Colors.white.withValues(
+                                                  alpha: 0.28,
                                                 )
                                               : Colors.white.withValues(
-                                                  alpha: 0.88,
+                                                  alpha: 0.98,
                                                 ),
-                                          width: 1.1,
+                                          width: 0.9,
                                         ),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: widget.accent.withValues(
-                                              alpha: isDark ? 0.22 : 0.48,
+                                            color: Colors.black.withValues(
+                                              alpha: isDark ? 0.30 : 0.08,
                                             ),
-                                            blurRadius: 14,
-                                            offset: const Offset(0, 4),
-                                            spreadRadius: -3,
+                                            blurRadius: 10,
+                                            offset: const Offset(0, 2),
+                                            spreadRadius: -2,
                                           ),
-                                        ],
-                                      ),
-                                      child: Stack(
-                                        children: [
-                                          // Top glossy specular highlight
-                                          Positioned(
-                                            top: 2,
-                                            left: 14,
-                                            right: 14,
-                                            height: 16,
-                                            child: DecoratedBox(
-                                              decoration: BoxDecoration(
-                                                borderRadius:
-                                                    BorderRadius.circular(999),
-                                                gradient: LinearGradient(
-                                                  begin: Alignment.topCenter,
-                                                  end: Alignment.bottomCenter,
-                                                  colors: [
-                                                    Colors.white.withValues(
-                                                      alpha: isDark
-                                                          ? 0.20
-                                                          : 0.62,
-                                                    ),
-                                                    Colors.white.withValues(
-                                                      alpha: 0.0,
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
+                                          BoxShadow(
+                                            color: Colors.black.withValues(
+                                              alpha: isDark ? 0.12 : 0.03,
                                             ),
+                                            blurRadius: 2,
+                                            offset: const Offset(0, 1),
                                           ),
                                         ],
                                       ),
@@ -487,15 +466,18 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                                       key: ValueKey(
                                                         widget.index == i,
                                                       ),
-                                                      size: 22,
+                                                      size: 20,
                                                       color: widget.index == i
                                                           ? (isDark
-                                                                ? widget.accent
+                                                                ? const Color(
+                                                                    0xff0a84ff,
+                                                                  )
                                                                 : widget.ink)
                                                           : (isDark
                                                                 ? Colors.white60
-                                                                : Colors
-                                                                      .black54),
+                                                                : const Color(
+                                                                    0xff6e6e73,
+                                                                  )),
                                                     ),
                                                   ),
                                                 ),
@@ -505,19 +487,23 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                                     milliseconds: 200,
                                                   ),
                                                   style: TextStyle(
-                                                    fontSize: 11.5,
+                                                    fontSize: 11,
                                                     letterSpacing: 0.2,
                                                     fontWeight:
                                                         widget.index == i
-                                                        ? FontWeight.w700
+                                                        ? FontWeight.w600
                                                         : FontWeight.w500,
                                                     color: widget.index == i
                                                         ? (isDark
-                                                              ? widget.accent
+                                                              ? const Color(
+                                                                  0xff0a84ff,
+                                                                )
                                                               : widget.ink)
                                                         : (isDark
                                                               ? Colors.white60
-                                                              : Colors.black54),
+                                                              : const Color(
+                                                                  0xff6e6e73,
+                                                                )),
                                                   ),
                                                   child: Text(item.label),
                                                 ),
