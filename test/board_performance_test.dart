@@ -14,7 +14,13 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);
-    final a = samples().first;
+    final a = Application(
+      '微信',
+      'iOS 开发',
+      '广州',
+      batches.first,
+      [event('面试中', '二面', '明天 14:00')],
+    );
     SharedPreferences.setMockInitialValues({
       'ui.preview.v1': jsonEncode([
         for (int i = 0; i < n; i++)

@@ -349,7 +349,7 @@ class _EditState extends ConsumerState<EditPage>
           group([
             select('求职批次', batch, batchNames(opts), (s) => batch = s),
             recorded,
-            field('channel', '投递渠道', initial: job == null ? '' : '发现页示例'),
+            field('channel', '投递渠道'),
             field('link', '岗位链接', initial: job == null ? '' : sources[job.$1]),
             field('resume', '简历版本'),
           ]),

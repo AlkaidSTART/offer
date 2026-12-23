@@ -287,6 +287,7 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                       return GestureDetector(
                         behavior: HitTestBehavior.translucent,
                         onHorizontalDragStart: (d) {
+                          Haptics.tick();
                           setState(() {
                             _pressing = true;
                             _dragPos = widget.index.toDouble();
@@ -306,6 +307,8 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                           _controller.forward(from: 0);
                           if (target != widget.index) {
                             widget.onChanged(target);
+                          } else {
+                            Haptics.tick();
                           }
                         },
                         onHorizontalDragCancel: () {

@@ -5,13 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const stages = ['待投递', '已投递', '笔试', '面试中', 'Offer', '已结束'];
 const batches = ['2027 春招', '日常实习', '2026 秋招'];
-const jobs = [
-  ('字节跳动', 'Android 开发工程师', '北京', '校招'),
-  ('小米', 'Flutter 开发实习生', '上海', '实习'),
-  ('微信', 'iOS 开发工程师', '广州', '社招'),
-  ('网易', '客户端开发工程师', '杭州', '校招'),
-  ('云栖设计', '产品设计', '上海', '实习'),
-];
+const jobs = <Job>[];
 typedef Job = (String, String, String, String);
 
 class Application {
@@ -85,49 +79,6 @@ Map<String, String> event(
   String time, [
   String note = '',
 ]) => {'stage': stage, 'status': status, 'time': time, 'note': note};
-List<Application> samples() => [
-  Application(
-    '微信',
-    'iOS 开发',
-    '广州',
-    batches.first,
-    [
-      {
-        ...event('面试中', '二面', '明天 14:00'),
-        'scheduled': DateTime(
-          DateTime.now().year,
-          DateTime.now().month,
-          DateTime.now().day + 1,
-          14,
-        ).toIso8601String(),
-      },
-      event('面试中', '一面通过', '3 月 10 日'),
-      event('已投递', '已提交', '3 月 5 日'),
-    ],
-    info: const {
-      'date': '3 月 5 日',
-      'type': '校招',
-      'channel': '官网',
-      'duties': '负责微信 iOS 客户端核心功能开发，参与产品迭代与性能优化。',
-      'requirements': '熟悉 Swift 与 UIKit，具备 iOS 开发经验。',
-      'resume': 'iOS v2',
-      'link': 'https://careers.tencent.com/',
-      'salary': '未公开',
-    },
-  ),
-  Application('字节跳动', '客户端开发', '北京', batches.first, [
-    event('面试中', '一面待反馈', '等待 2 天'),
-  ]),
-  Application('云栖设计', '产品设计', '上海', batches.first, [
-    event('面试中', '初面', '周五 10:30'),
-  ]),
-  Application('小米', 'iOS 开发', '北京', batches.first, [
-    event('已投递', '已投递', '昨天 11:24'),
-  ]),
-  Application('网易', '客户端开发', '杭州', batches.first, [
-    event('已投递', '已投递', '前天 20:17'),
-  ]),
-];
 final storage = Provider<SharedPreferences?>((ref) => null);
 final board = NotifierProvider<Board, List<Application>>(Board.new);
 
@@ -136,7 +87,7 @@ class Board extends Notifier<List<Application>> {
   List<Application> build() {
     final data = ref.watch(storage)?.getString('ui.preview.v1');
     return data == null
-        ? samples()
+        ? const []
         : [for (final item in jsonDecode(data)) Application.fromJson(item)];
   }
 

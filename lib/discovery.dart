@@ -107,16 +107,7 @@ bool matchesJob(Job j, Map prefs) {
       prefs['unknown'] != false;
 }
 
-const briefs = {
-  '字节跳动': (
-    '负责 Android 客户端应用的开发与优化，参与核心功能的设计、实现与迭代。',
-    '熟悉 Kotlin 和 Java，具备扎实的 Android 开发基础。',
-  ),
-  '微信': ('负责微信 iOS 客户端核心功能开发，参与产品迭代与性能优化。', '熟悉 Swift 与 UIKit，具备 iOS 开发经验。'),
-  '小米': ('参与 Flutter 跨平台应用开发，优化交互与渲染性能。', '熟悉 Dart 和 Flutter 组件体系。'),
-  '网易': ('参与多端客户端的功能开发与维护。', '掌握基础数据结构和客户端调试工具。'),
-  '云栖设计': ('参与移动产品设计和可用性测试。', '熟悉交互原型与视觉设计工具。'),
-};
+const briefs = <String, (String, String)>{};
 
 class JobPage extends StatelessWidget {
   final Job j;
@@ -124,7 +115,7 @@ class JobPage extends StatelessWidget {
   const JobPage(this.j, {super.key, this.bookmark});
   @override
   Widget build(BuildContext context) {
-    final info = briefs[j.$1]!, url = sources[j.$1];
+    final info = briefs[j.$1], url = sources[j.$1];
     return PageBody('岗位详情', [
       group([
         ListTile(
@@ -140,42 +131,50 @@ class JobPage extends StatelessWidget {
             j.$2,
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 21),
           ),
-          subtitle: Text('${j.$3} · ${j.$4} · 本科及以上'),
+          subtitle: Text('${j.$3} · ${j.$4}'),
         ),
       ]),
-      for (final pair in [('岗位职责', info.$1), ('任职要求', info.$2)]) ...[
+      if (info != null)
+        for (final pair in [('岗位职责', info.$1), ('任职要求', info.$2)]) ...[
+          gap,
+          group([
+            ListTile(
+              leading: const Icon(
+                Icons.circle,
+                color: Color(0xff83b55f),
+                size: 12,
+              ),
+              title: Text(
+                pair.$1,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                pair.$2,
+                style: const TextStyle(height: 1.55, fontSize: 16),
+              ),
+            ),
+          ]),
+        ],
+      if (url != null) ...[
         gap,
         group([
           ListTile(
-            leading: const Icon(
-              Icons.circle,
-              color: Color(0xff83b55f),
-              size: 12,
-            ),
-            title: Text(
-              pair.$1,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              pair.$2,
-              style: const TextStyle(height: 1.55, fontSize: 16),
+            title: const Text('官方招聘入口'),
+            subtitle: const Text('具体职位信息以官网为准'),
+            trailing: pill(
+              '招聘官网 ↗',
+              () => openSite(context, url),
+              selected: true,
             ),
           ),
         ]),
       ],
-      gap,
-      group([
-        ListTile(
-          title: const Text('示例岗位'),
-          subtitle: const Text('仅供预览，具体职位以官网为准'),
-          trailing: url == null
-              ? null
-              : pill('招聘官网 ↗', () => openSite(context, url), selected: true),
-        ),
-      ]),
       gap,
       Row(
         children: [
@@ -248,11 +247,7 @@ class SnapshotPage extends StatelessWidget {
   }
 }
 
-const news = [
-  ('腾讯', '腾讯 2027 届校园招聘启动', '面向应届毕业生，覆盖技术、产品、设计等方向。', '03-01'),
-  ('小米', '小米暑期实习开放申请', '开放研发、算法、产品和市场实习岗位。', '02-26'),
-  ('字节跳动', '字节跳动春招补录开启', '春季校园招聘补录，涵盖研发和产品方向。', '02-20'),
-];
+const news = <(String, String, String, String)>[];
 
 class NewsPage extends StatefulWidget {
   const NewsPage({super.key});
@@ -269,7 +264,8 @@ class _NewsState extends State<NewsPage> {
       findBox('搜索招聘公告', (v) => setState(() => q = v.trim())),
       section('最新发布'),
       group([
-        if (filtered.isEmpty) const ListTile(title: Text('暂无匹配公告')),
+        if (filtered.isEmpty)
+          ListTile(title: Text(news.isEmpty ? '暂无招聘公告' : '暂无匹配公告')),
         for (final n in filtered)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
@@ -301,7 +297,7 @@ class _NewsState extends State<NewsPage> {
             ),
           ),
       ]),
-    ], subtitle: '示例数据 · 招聘信息请以官网为准');
+    ], subtitle: '招聘信息请以官网为准');
   }
 }
 

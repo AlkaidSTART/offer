@@ -63,21 +63,31 @@ abstract final class Haptics {
     } catch (_) {}
   }
 
-  /// Subtle tick for tabs, filter pills, toggles, bookmarks, and presses.
-  static void tap() {
+  /// Ultra-light crisp detent for scrubbing, expanding, row taps, and back navigation.
+  static void tick() {
     if (!enabled) return;
     if (defaultTargetPlatform == TargetPlatform.android && !kIsWeb) {
-      unawaited(_playAndroidPulse(14, 70, HapticFeedback.selectionClick));
+      unawaited(_playAndroidPulse(12, 90, HapticFeedback.selectionClick));
       return;
     }
     unawaited(_safe(HapticFeedback.selectionClick));
   }
 
-  /// Medium tactile thump for drag start, drop, reordering, or calendar export.
+  /// Crisp tick for tabs, filter pills, toggles, bookmarks, and presses.
+  static void tap() {
+    if (!enabled) return;
+    if (defaultTargetPlatform == TargetPlatform.android && !kIsWeb) {
+      unawaited(_playAndroidPulse(18, 115, HapticFeedback.lightImpact));
+      return;
+    }
+    unawaited(_safe(HapticFeedback.lightImpact));
+  }
+
+  /// Solid tactile thump for drag start, drop, reordering, or calendar export.
   static void impact() {
     if (!enabled) return;
     if (defaultTargetPlatform == TargetPlatform.android && !kIsWeb) {
-      unawaited(_playAndroidPulse(26, 150, HapticFeedback.mediumImpact));
+      unawaited(_playAndroidPulse(30, 185, HapticFeedback.mediumImpact));
       return;
     }
     unawaited(_safe(HapticFeedback.mediumImpact));

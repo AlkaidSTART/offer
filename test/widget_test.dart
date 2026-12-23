@@ -28,14 +28,9 @@ void main() {
 
     await tap(find.text('开始使用'));
     expect(find.text('我的投递'), findsOneWidget);
-    await t.enterText(find.byType(TextField).first, '微信');
-    await t.pumpAndSettle();
-    expect(find.text('小米'), findsNothing);
-    await tap(find.byIcon(Icons.clear));
+    expect(find.text('还没有投递记录'), findsOneWidget);
     await tap(find.text('发现'));
-    await tap(find.text('Android 开发工程师'));
-    await tap(find.text('加入待投递'));
-    await tap(find.byType(BackButton));
+    expect(find.text('暂无岗位'), findsWidgets);
     await tap(find.text('管理'));
     await tap(find.text('新增投递'));
     await tap(find.text('保存'));
@@ -43,6 +38,10 @@ void main() {
     await t.enterText(find.byType(TextField).first, '测试公司');
     await tap(find.text('保存'));
     expect(find.text('测试公司'), findsOneWidget);
+    await t.enterText(find.byType(TextField).first, '不存在的公司');
+    await t.pumpAndSettle();
+    expect(find.text('测试公司'), findsNothing);
+    await tap(find.byIcon(Icons.clear));
     await tap(find.text('测试公司'));
     await tap(find.text('更新进度'));
     await tap(find.text('看板分组'));
@@ -65,11 +64,13 @@ void main() {
     expect(find.text('暂无归档记录'), findsOneWidget);
     await tap(find.byType(BackButton));
     await tap(find.text('进度'));
-    await tap(find.text('微信'));
+    await tap(find.text('测试公司'));
     await tap(find.text('更新进度'));
+    await tap(find.text('看板分组'));
+    await tap(find.text('面试中'));
     await tap(find.text('结果'));
     await tap(find.text('未通过'));
     await tap(find.text('保存进展'));
-    expect(find.text('二面未通过'), findsOneWidget);
+    expect(find.text('一面未通过'), findsOneWidget);
   });
 }

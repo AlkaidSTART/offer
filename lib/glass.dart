@@ -5,6 +5,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import 'haptics.dart';
 import 'motion.dart';
 
 const mint = Color(0xffeaf1ff),
@@ -149,10 +150,9 @@ class Logo extends StatelessWidget {
       '网易': 'netease',
     }[name];
     final isDark = dark(context);
-    final fallbackColor = name == '云栖设计'
-        ? const Color(0xffd4825e)
-        : Colors.primaries[name.hashCode.abs() % Colors.primaries.length]
-              .shade400;
+    final fallbackColor =
+        Colors.primaries[name.hashCode.abs() % Colors.primaries.length]
+            .shade400;
     final letter = name.isEmpty ? '?' : name.characters.first;
     return Container(
       width: 42,
@@ -451,7 +451,11 @@ Widget pill(
 );
 Widget back() => const Align(
   alignment: Alignment.centerLeft,
-  child: PressScale(scale: 0.93, child: Glass(BackButton(), radius: 30)),
+  child: PressScale(
+    scale: 0.93,
+    haptic: true,
+    child: Glass(BackButton(), radius: 30),
+  ),
 );
 Future<String?> choose(
   BuildContext c,
@@ -472,7 +476,10 @@ Future<String?> choose(
           ListTile(
             title: Text(v),
             trailing: v == current ? const Icon(Icons.check) : null,
-            onTap: () => Navigator.pop(context, v),
+            onTap: () {
+              Haptics.tap();
+              Navigator.pop(context, v);
+            },
           ),
       ],
     ),
@@ -500,9 +507,18 @@ Future<String?> input(
         onChanged: (s) => value = s,
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c), child: const Text('取消')),
         TextButton(
-          onPressed: () => Navigator.pop(c, value.trim()),
+          onPressed: () {
+            Haptics.tick();
+            Navigator.pop(c);
+          },
+          child: const Text('取消'),
+        ),
+        TextButton(
+          onPressed: () {
+            Haptics.success();
+            Navigator.pop(c, value.trim());
+          },
           child: const Text('保存'),
         ),
       ],
@@ -572,7 +588,12 @@ Widget setting(IconData icon, String label, String value, VoidCallback? tap) =>
           if (tap != null) const Icon(Icons.chevron_right, size: 20),
         ],
       ),
-      onTap: tap,
+      onTap: tap == null
+          ? null
+          : () {
+              Haptics.tick();
+              tap();
+            },
     );
 Widget findBox(String hint, ValueChanged<String> onChanged) => Glass(
   TextField(

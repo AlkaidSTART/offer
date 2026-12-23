@@ -262,6 +262,7 @@ class _HomeState extends ConsumerState<Home> {
                         color: dark(context) ? Colors.white60 : muted,
                       ),
                       onPressed: () async {
+                        Haptics.tick();
                         final choice = await choose(context, '筛选阶段', [
                           '全部',
                           ...groups,
@@ -277,7 +278,10 @@ class _HomeState extends ConsumerState<Home> {
                   : null)
             : IconButton(
                 icon: const Icon(Icons.clear),
-                onPressed: () => setState(searches[i].clear),
+                onPressed: () {
+                  Haptics.tick();
+                  setState(searches[i].clear);
+                },
               ),
       ),
     ),
@@ -389,6 +393,7 @@ class _HomeState extends ConsumerState<Home> {
         ),
       ),
       onTap: () async {
+        Haptics.tick();
         if (manage) {
           edit(old: a);
           return;
@@ -525,13 +530,19 @@ class _HomeState extends ConsumerState<Home> {
                     ),
                     const SizedBox(height: 24),
                     FilledButton(
-                      onPressed: () => edit(),
+                      onPressed: () {
+                        Haptics.tap();
+                        edit();
+                      },
                       child: const Text('新增投递'),
                     ),
                     gap,
                     Glass(
                       TextButton(
-                        onPressed: () => selectTab(1),
+                        onPressed: () {
+                          Haptics.tick();
+                          selectTab(1);
+                        },
                         child: const Text('去发现岗位'),
                       ),
                       radius: 36,
@@ -612,7 +623,7 @@ class _HomeState extends ConsumerState<Home> {
       children: [
         heading(
           '发现岗位',
-          subtitle: '示例岗位 · ${list.length} 个',
+          subtitle: list.isEmpty ? '暂无岗位' : '${list.length} 个岗位',
           action: pill('求职偏好', () async {
             final done = await pushPage<bool>(context, const PreferencesPage());
             if (mounted && done == true) setState(() => recommended = true);
@@ -662,7 +673,8 @@ class _HomeState extends ConsumerState<Home> {
         ]),
         section(recommended ? '为你推荐' : '全部岗位'),
         group([
-          if (list.isEmpty) const ListTile(title: Text('没有匹配的岗位')),
+          if (list.isEmpty)
+            ListTile(title: Text(jobs.isEmpty ? '暂无岗位' : '没有匹配的岗位')),
           for (final j in list)
             ListTile(
               leading: Logo(j.$1),
@@ -678,9 +690,15 @@ class _HomeState extends ConsumerState<Home> {
         if (q.isEmpty) ...[
           section('招聘公告'),
           group([
-            for (final title in ['腾讯 2027 届春招启动', '小米暑期实习开放申请'])
+            if (news.isEmpty)
               ListTile(
-                title: Text(title),
+                title: const Text('暂无招聘公告'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => pushPage(context, const NewsPage()),
+              ),
+            for (final n in news)
+              ListTile(
+                title: Text(n.$2),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => pushPage(context, const NewsPage()),
               ),
@@ -828,7 +846,7 @@ class _HomeState extends ConsumerState<Home> {
       ]),
       const Padding(
         padding: EdgeInsets.all(16),
-        child: Text('预览版含示例记录 · 投递更改仅保存在本机', textAlign: TextAlign.center),
+        child: Text('投递更改仅保存在本机', textAlign: TextAlign.center),
       ),
     ],
   );
@@ -1008,6 +1026,10 @@ class _HomeState extends ConsumerState<Home> {
                             children: [
                               for (final s in groups)
                                 DragTarget<Application>(
+                                  onWillAcceptWithDetails: (_) {
+                                    Haptics.tick();
+                                    return true;
+                                  },
                                   onAcceptWithDetails: (d) {
                                     Haptics.impact();
                                     edit(old: d.data, target: s);
