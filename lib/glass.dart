@@ -36,6 +36,24 @@ class Surface extends StatelessWidget {
   );
 }
 
+BoxDecoration glassDecoration(
+  BuildContext context, {
+  double radius = 22,
+  Color? color,
+  bool blur = false,
+}) => BoxDecoration(
+  borderRadius: BorderRadius.circular(radius),
+  color:
+      color ??
+      (dark(context)
+          ? const Color(0xee232d2b)
+          : Colors.white.withValues(alpha: blur ? 0.61 : 0.49)),
+  border: Border.all(
+    color: dark(context) ? Colors.white12 : Colors.white.withValues(alpha: .92),
+    width: 1.3,
+  ),
+);
+
 class Glass extends StatelessWidget {
   final Widget child;
   final double radius;
@@ -53,19 +71,11 @@ class Glass extends StatelessWidget {
     final box = AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       curve: Curves.easeOutCubic,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        color:
-            color ??
-            (dark(context)
-                ? const Color(0xee232d2b)
-                : Colors.white.withValues(alpha: blur ? 0.61 : 0.49)),
-        border: Border.all(
-          color: dark(context)
-              ? Colors.white12
-              : Colors.white.withValues(alpha: .92),
-          width: 1.3,
-        ),
+      decoration: glassDecoration(
+        context,
+        radius: radius,
+        color: color,
+        blur: blur,
       ),
       child: Material(type: MaterialType.transparency, child: child),
     );

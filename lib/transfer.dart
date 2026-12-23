@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'glass.dart';
+import 'haptics.dart';
 import 'model.dart';
 import 'motion.dart';
 
@@ -124,8 +125,10 @@ class TransferPage extends ConsumerWidget {
               sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
             ),
           );
+          Haptics.success();
         }
       } catch (_) {
+        Haptics.error();
         if (context.mounted) {
           notice(
             context,
@@ -273,11 +276,13 @@ class _ImportState extends ConsumerState<ImportPage> {
                     }.toList(),
                   );
                   await records.replace(rows);
+                  Haptics.success();
                   if (context.mounted) {
                     notice(context, '已导入 $n 条记录');
                     Navigator.pop(context);
                   }
                 } catch (_) {
+                  Haptics.error();
                   if (context.mounted) {
                     setState(() => busy = false);
                     notice(context, '导入失败');

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'model.dart';
 import 'glass.dart';
+import 'haptics.dart';
 import 'motion.dart';
 
 class BatchesPage extends ConsumerWidget {
@@ -44,10 +45,16 @@ class BatchesPage extends ConsumerWidget {
                 onPressed: () {
                   if (!past &&
                       all.where((n) => !archived.contains(n)).length == 1) {
+                    Haptics.error();
                     notice(context, '请保留一个进行中的批次');
                     return;
                   }
-                  if (!archived.remove(name)) archived.add(name);
+                  if (!archived.remove(name)) {
+                    archived.add(name);
+                    Haptics.warning();
+                  } else {
+                    Haptics.success();
+                  }
                   store.put('past', archived);
                 },
               ),
@@ -58,10 +65,12 @@ class BatchesPage extends ConsumerWidget {
         final name = await input(context, '新增批次', '', '如 2027 秋招');
         if (!context.mounted || name == null || name.isEmpty) return;
         if (all.contains(name) || name == '全部批次') {
+          Haptics.error();
           notice(context, '批次名称已存在');
           return;
         }
         await store.put('batches', [name, ...all]);
+        Haptics.success();
         if (context.mounted) Navigator.pop(context, name);
       }),
     ]);
@@ -101,6 +110,7 @@ class _BoardSettingsState extends ConsumerState<BoardSettings> {
         buildDefaultDragHandles: false,
         itemCount: names.length,
         onReorderItem: (a, b) {
+          Haptics.impact();
           names.insert(b, names.removeAt(a));
           store.put('groups', names);
         },
@@ -155,7 +165,10 @@ class _BoardSettingsState extends ConsumerState<BoardSettings> {
                       curve: Curves.easeOutCubic,
                       child: const Icon(Icons.expand_more),
                     ),
-                    onTap: () => setState(() => expanded = open ? '' : name),
+                    onTap: () {
+                      Haptics.tap();
+                      setState(() => expanded = open ? '' : name);
+                    },
                   ),
                   Collapsible(
                     open: open,
@@ -170,6 +183,7 @@ class _BoardSettingsState extends ConsumerState<BoardSettings> {
                             buildDefaultDragHandles: false,
                             itemCount: ids.length,
                             onReorderItem: (from, to) {
+                              Haptics.impact();
                               final sorted = ids
                                   .map((index) => items[index])
                                   .toList();
@@ -232,9 +246,11 @@ class _BoardSettingsState extends ConsumerState<BoardSettings> {
         final name = await input(context, '新增分组', '', '分组名称');
         if (!context.mounted || name == null || name.isEmpty) return;
         if (names.contains(name) || name == '全部') {
+          Haptics.error();
           notice(context, '已有该分组');
           return;
         }
+        Haptics.success();
         setState(() => expanded = name);
         store.put('groups', [...names, name]);
       }),
@@ -381,7 +397,10 @@ class _StatusEditorState extends ConsumerState<StatusEditor> {
         SwitchListTile.adaptive(
           title: const Text('停用状态'),
           value: item['off'] == true,
-          onChanged: (v) => setState(() => item['off'] = v),
+          onChanged: (v) {
+            Haptics.tap();
+            setState(() => item['off'] = v);
+          },
         ),
         setting(Icons.history, '历史记录', '保留原名称', null),
       ]),
@@ -396,11 +415,13 @@ class _StatusEditorState extends ConsumerState<StatusEditor> {
                       e['name'] == name &&
                       e['group'] == item['group'],
                 )) {
+                  Haptics.error();
                   notice(context, '此分组已有同名状态');
                   return;
                 }
                 if (widget.index == null) items.add(item);
                 await ref.read(settings.notifier).put('statuses', items);
+                Haptics.success();
                 if (context.mounted) Navigator.pop(context);
               },
       ),

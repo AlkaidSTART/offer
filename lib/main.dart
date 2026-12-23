@@ -3,7 +3,6 @@ import 'dart:math' show pi;
 
 import 'package:animations/animations.dart';
 import 'package:confetti/confetti.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 
 import 'glass.dart';
+import 'haptics.dart';
 import 'model.dart';
 import 'motion.dart';
 import 'details.dart';
@@ -143,6 +143,7 @@ class _HomeState extends ConsumerState<Home> {
     super.initState();
     final prefs = ref.read(storage);
     final opts = ref.read(settings);
+    Haptics.enabled = opts['haptics'] != false;
     welcome =
         opts['started'] != true && prefs?.getString('ui.preview.v1') == null;
     batch = opts['current'] ?? batches.first;
@@ -153,6 +154,7 @@ class _HomeState extends ConsumerState<Home> {
   @override
   void dispose() {
     confettiTimer?.cancel();
+    dragging.dispose();
     confetti.dispose();
     for (final s in searches) {
       s.dispose();
@@ -162,12 +164,13 @@ class _HomeState extends ConsumerState<Home> {
 
   void selectTab(int i) {
     if (i == tab) return;
-    HapticFeedback.selectionClick();
+    Haptics.tap();
     setState(() {
       prevTab = tab;
       tab = i;
     });
   }
+
   Future<void> edit({Application? old, Job? job, String? target}) async {
     if (job != null && old == null) {
       final pending = ref
@@ -213,7 +216,7 @@ class _HomeState extends ConsumerState<Home> {
       searches.first.clear();
     });
     if (result.stage == 'Offer') {
-      HapticFeedback.mediumImpact();
+      Haptics.celebrate();
       confettiTimer?.cancel();
       setState(() => celebrationText = '恭喜斩获 ${result.company} Offer！');
       confetti.play();
@@ -222,6 +225,8 @@ class _HomeState extends ConsumerState<Home> {
         confetti.stop(clearAllParticles: true);
         setState(() => celebrationText = null);
       });
+    } else {
+      Haptics.success();
     }
   }
 
@@ -336,120 +341,182 @@ class _HomeState extends ConsumerState<Home> {
       if (mounted && update == true) edit(old: a);
     },
   );
-  bool dragging = false;
+  final dragging = ValueNotifier(false);
   Widget dragCard(Application a) => LongPressDraggable<Application>(
     data: a,
     onDragStarted: () {
-      HapticFeedback.mediumImpact();
-      setState(() => dragging = true);
+      Haptics.impact();
+      dragging.value = true;
     },
-    onDragEnd: (_) => setState(() => dragging = false),
+    onDragEnd: (_) => dragging.value = false,
     feedback: Material(
       color: Colors.transparent,
-      child: Glass(
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 10,
-            children: [
-              Logo(a.company),
-              Text(
-                a.company,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
+      child:
+          Glass(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 10,
+                children: [
+                  Logo(a.company),
+                  Text(
+                    a.company,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
+            blur: true,
+          ).animate().scale(
+            begin: const Offset(0.95, 0.95),
+            end: const Offset(1.04, 1.04),
+            duration: 180.ms,
+            curve: Curves.easeOutBack,
           ),
-        ),
-        blur: true,
-      ).animate().scale(
-        begin: const Offset(0.95, 0.95),
-        end: const Offset(1.04, 1.04),
-        duration: 180.ms,
-        curve: Curves.easeOutBack,
-      ),
     ),
     childWhenDragging: Opacity(opacity: 0.35, child: record(a)),
     child: record(a),
   );
   Widget overview(List<Application> all) {
     final q = searches.first.text.toLowerCase().trim();
-    final list = all
-        .where((a) => (a.company + a.role).toLowerCase().contains(q))
-        .toList();
+    final byStage = <String, List<Application>>{};
+    final companies = <String>{};
+    var total = 0;
+    for (final a in all) {
+      if (q.isNotEmpty && !(a.company + a.role).toLowerCase().contains(q)) {
+        continue;
+      }
+      (byStage[a.stage] ??= []).add(a);
+      companies.add(a.company);
+      total++;
+    }
+    int count(String s) => s == '全部' ? total : byStage[s]?.length ?? 0;
     final order = [
       '全部',
       ...(ref.read(settings)['groups'] == null
           ? <String>['面试中', '已投递', 'Offer', '待投递', '笔试', '已结束']
           : groups),
     ];
-    List<Application> inStage(String s) =>
-        list.where((a) => s == '全部' || a.stage == s).toList();
-    return ListView(
+    return CustomScrollView(
       key: const PageStorageKey('board'),
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 112),
-      children: [
-        heading(
-          '我的投递',
-          subtitle:
-              '${list.map((e) => e.company).toSet().length} 家公司 · ${list.length} 条记录',
-          action: batchButton(),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 112),
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              SliverList.list(
+                children: [
+                  heading(
+                    '我的投递',
+                    subtitle: '${companies.length} 家公司 · $total 条记录',
+                    action: batchButton(),
+                  ),
+                  search(0),
+                  strip([
+                    for (final s in {
+                      '全部',
+                      '面试中',
+                      '已投递',
+                      ['全部', '面试中', '已投递'].contains(stage) ? 'Offer' : stage,
+                    })
+                      pill(
+                        '$s ${count(s)}',
+                        () => setState(() {
+                          stage = s;
+                          closed.remove(s);
+                        }),
+                        selected: s == stage,
+                      ),
+                  ]),
+                ],
+              ),
+              for (final s in order.skip(1))
+                if ((stage == '全部' || stage == s) && count(s) > 0) ...[
+                  SliverToBoxAdapter(
+                    child: section(
+                      '$s ${count(s)}',
+                      open: !closed.contains(s),
+                      onTap: () {
+                        Haptics.tap();
+                        setState(() {
+                          if (!closed.remove(s)) closed.add(s);
+                        });
+                      },
+                    ),
+                  ),
+                  ...stageRows(s, byStage[s]!),
+                ],
+              if (count(stage) == 0)
+                SliverList.list(
+                  children: [
+                    heroArt(Icons.inbox_outlined),
+                    Center(
+                      child: Text(
+                        q.isEmpty ? '还没有投递记录' : '没有匹配的岗位',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 21,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    FilledButton(
+                      onPressed: () => edit(),
+                      child: const Text('新增投递'),
+                    ),
+                    gap,
+                    Glass(
+                      TextButton(
+                        onPressed: () => selectTab(1),
+                        child: const Text('去发现岗位'),
+                      ),
+                      radius: 36,
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ),
-        search(0),
-        strip([
-          for (final s in {
-            '全部',
-            '面试中',
-            '已投递',
-            ['全部', '面试中', '已投递'].contains(stage) ? 'Offer' : stage,
-          })
-            pill(
-              '$s ${inStage(s).length}',
-              () => setState(() {
-                stage = s;
-                closed.remove(s);
-              }),
-              selected: s == stage,
-            ),
-        ]),
-        for (final s in order.skip(1))
-          if ((stage == '全部' || stage == s) && inStage(s).isNotEmpty) ...[
-            section(
-              '$s ${inStage(s).length}',
-              open: !closed.contains(s),
-              onTap: () => setState(() {
-                if (!closed.remove(s)) closed.add(s);
-              }),
-            ),
-            Collapsible(
-              open: !closed.contains(s),
-              child: group(inStage(s).map(dragCard).toList()),
-            ),
-          ],
-        if (inStage(stage).isEmpty) ...[
-          heroArt(Icons.inbox_outlined),
-          Center(
-            child: Text(
-              q.isEmpty ? '还没有投递记录' : '没有匹配的岗位',
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 21),
-            ),
-          ),
-          const SizedBox(height: 24),
-          FilledButton(onPressed: () => edit(), child: const Text('新增投递')),
-          gap,
-          Glass(
-            TextButton(
-              onPressed: () => selectTab(1),
-              child: const Text('去发现岗位'),
-            ),
-            radius: 36,
-          ),
-        ],
       ],
     );
+  }
+
+  Iterable<Widget> stageRows(String name, List<Application> rows) sync* {
+    final open = !closed.contains(name);
+    // Keep the size animation for short groups without laying out long lists.
+    if (rows.length <= 8) {
+      yield SliverToBoxAdapter(
+        key: ValueKey(name),
+        child: Collapsible(
+          open: open,
+          child: open
+              ? group(rows.map(dragCard).toList())
+              : const SizedBox.shrink(),
+        ),
+      );
+    } else if (open) {
+      yield DecoratedSliver(
+        key: ValueKey(name),
+        decoration: glassDecoration(context),
+        sliver: SliverList.builder(
+          itemCount: rows.length,
+          itemBuilder: (context, index) => Material(
+            type: MaterialType.transparency,
+            child: Column(
+              children: [
+                if (index > 0)
+                  const Divider(indent: 14, endIndent: 14, height: 1),
+                dragCard(rows[index]),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
   }
 
   Widget discovery() {
@@ -578,17 +645,18 @@ class _HomeState extends ConsumerState<Home> {
                         context: context,
                         showDragHandle: true,
                         builder: (c) => SafeArea(
-                          child: ListView(
+                          child: ListView.builder(
                             shrinkWrap: true,
-                            children: [
-                              for (final a in list)
-                                ListTile(
-                                  leading: Logo(a.company),
-                                  title: Text(a.company),
-                                  subtitle: Text(a.role),
-                                  onTap: () => Navigator.pop(c, a),
-                                ),
-                            ],
+                            itemCount: list.length,
+                            itemBuilder: (context, index) {
+                              final a = list[index];
+                              return ListTile(
+                                leading: Logo(a.company),
+                                title: Text(a.company),
+                                subtitle: Text(a.role),
+                                onTap: () => Navigator.pop(c, a),
+                              );
+                            },
                           ),
                         ),
                       );
@@ -669,6 +737,19 @@ class _HomeState extends ConsumerState<Home> {
           '',
           () => pushPage(context, const ArchivePage(trash: true)),
         ),
+        SwitchListTile.adaptive(
+          secondary: const Icon(Icons.vibration, color: Color(0xff468472)),
+          title: const Text(
+            '触觉震动',
+            style: TextStyle(fontWeight: FontWeight.w600),
+          ),
+          value: ref.watch(settings)['haptics'] != false,
+          onChanged: (v) {
+            Haptics.enabled = v;
+            ref.read(settings.notifier).put('haptics', v);
+            if (v) Haptics.success();
+          },
+        ),
         setting(
           Icons.waving_hand_outlined,
           '使用引导',
@@ -684,7 +765,8 @@ class _HomeState extends ConsumerState<Home> {
   );
   @override
   Widget build(BuildContext context) {
-    ref.watch(settings);
+    final opts = ref.watch(settings);
+    Haptics.enabled = opts['haptics'] != false;
     if (welcome) {
       return Welcome(
         () => setState(() {
@@ -694,13 +776,17 @@ class _HomeState extends ConsumerState<Home> {
         }),
       );
     }
-    final list = ref
-        .watch(board)
-        .where(
-          (a) =>
-              a.visible && !a.archived && (batch == '全部批次' || a.batch == batch),
-        )
-        .toList();
+    final list = tab == 1
+        ? const <Application>[]
+        : ref
+              .watch(board)
+              .where(
+                (a) =>
+                    a.visible &&
+                    !a.archived &&
+                    (batch == '全部批次' || a.batch == batch),
+              )
+              .toList();
     return Surface(
       Stack(
         children: [
@@ -708,17 +794,22 @@ class _HomeState extends ConsumerState<Home> {
             child: PageTransitionSwitcher(
               duration: const Duration(milliseconds: 280),
               reverse: tab < prevTab,
-              transitionBuilder: (child, primaryAnimation, secondaryAnimation) =>
-                  SharedAxisTransition(
-                    animation: primaryAnimation,
-                    secondaryAnimation: secondaryAnimation,
-                    transitionType: SharedAxisTransitionType.horizontal,
-                    fillColor: Colors.transparent,
-                    child: child,
-                  ),
+              transitionBuilder:
+                  (child, primaryAnimation, secondaryAnimation) =>
+                      SharedAxisTransition(
+                        animation: primaryAnimation,
+                        secondaryAnimation: secondaryAnimation,
+                        transitionType: SharedAxisTransitionType.horizontal,
+                        fillColor: Colors.transparent,
+                        child: child,
+                      ),
               child: KeyedSubtree(
                 key: ValueKey(tab),
-                child: [overview(list), discovery(), management(list)][tab],
+                child: switch (tab) {
+                  0 => overview(list),
+                  1 => discovery(),
+                  _ => management(list),
+                },
               ),
             ),
           ),
@@ -751,48 +842,49 @@ class _HomeState extends ConsumerState<Home> {
               right: 24,
               child: IgnorePointer(
                 child: Center(
-                  child: Glass(
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 10,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: 8,
-                        children: [
-                          const Icon(
-                            Icons.workspace_premium,
-                            color: ink,
-                            size: 20,
-                          ),
-                          Flexible(
-                            child: Text(
-                              celebrationText!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: ink,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
+                  child:
+                      Glass(
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 10,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                spacing: 8,
+                                children: [
+                                  const Icon(
+                                    Icons.workspace_premium,
+                                    color: ink,
+                                    size: 20,
+                                  ),
+                                  Flexible(
+                                    child: Text(
+                                      celebrationText!,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: ink,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 15,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
+                            color: mint.withValues(alpha: 0.94),
+                            blur: true,
+                            radius: 30,
+                          )
+                          .animate()
+                          .fadeIn(duration: 240.ms, curve: Curves.easeOutCubic)
+                          .slideY(
+                            begin: -0.4,
+                            end: 0,
+                            duration: 300.ms,
+                            curve: Curves.easeOutBack,
                           ),
-                        ],
-                      ),
-                    ),
-                    color: mint.withValues(alpha: 0.94),
-                    blur: true,
-                    radius: 30,
-                  )
-                      .animate()
-                      .fadeIn(duration: 240.ms, curve: Curves.easeOutCubic)
-                      .slideY(
-                        begin: -0.4,
-                        end: 0,
-                        duration: 300.ms,
-                        curve: Curves.easeOutBack,
-                      ),
                 ),
               ),
             ),
@@ -802,150 +894,100 @@ class _HomeState extends ConsumerState<Home> {
               bottom: 12,
               left: 12,
               right: 12,
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 240),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                transitionBuilder: (child, anim) => FadeTransition(
-                  opacity: anim,
-                  child: ScaleTransition(
-                    scale: Tween(begin: 0.94, end: 1.0).animate(anim),
-                    child: child,
+              child: ValueListenableBuilder<bool>(
+                valueListenable: dragging,
+                builder: (context, isDragging, _) => AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 240),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, anim) => FadeTransition(
+                    opacity: anim,
+                    child: ScaleTransition(
+                      scale: Tween(begin: 0.94, end: 1.0).animate(anim),
+                      child: child,
+                    ),
                   ),
-                ),
-                child: dragging
-                    ? Glass(
-                        key: const ValueKey('drag-bar'),
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            for (final s in groups)
-                              DragTarget<Application>(
-                                onAcceptWithDetails: (d) =>
-                                    edit(old: d.data, target: s),
-                                builder: (c, items, _) {
-                                  final hovering = items.isNotEmpty;
-                                  return AnimatedScale(
-                                    scale: hovering ? 1.1 : 1.0,
-                                    duration: const Duration(milliseconds: 160),
-                                    curve: Curves.easeOutBack,
-                                    child: AnimatedContainer(
+                  child: isDragging
+                      ? Glass(
+                          key: const ValueKey('drag-bar'),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (final s in groups)
+                                DragTarget<Application>(
+                                  onAcceptWithDetails: (d) {
+                                    Haptics.impact();
+                                    edit(old: d.data, target: s);
+                                  },
+                                  builder: (c, items, _) {
+                                    final hovering = items.isNotEmpty;
+                                    return AnimatedScale(
+                                      scale: hovering ? 1.1 : 1.0,
                                       duration: const Duration(
                                         milliseconds: 160,
                                       ),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 14,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: hovering
-                                            ? mint
-                                            : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(18),
-                                      ),
-                                      child: Text(
-                                        s,
-                                        style: TextStyle(
-                                          fontWeight: hovering
-                                              ? FontWeight.bold
-                                              : FontWeight.w500,
-                                          color: hovering ? ink : null,
+                                      curve: Curves.easeOutBack,
+                                      child: AnimatedContainer(
+                                        duration: const Duration(
+                                          milliseconds: 160,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                          vertical: 14,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: hovering
+                                              ? mint
+                                              : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(
+                                            18,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          s,
+                                          style: TextStyle(
+                                            fontWeight: hovering
+                                                ? FontWeight.bold
+                                                : FontWeight.w500,
+                                            color: hovering ? ink : null,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  );
-                                },
-                              ),
-                          ],
-                        ),
-                        blur: true,
-                      )
-                    : Glass(
-                        key: const ValueKey('nav-bar'),
-                        Row(
-                          children: [
-                            for (final (i, label) in ['进度', '发现', '管理'].indexed)
-                              Expanded(
-                                child: PressScale(
-                                  scale: 0.93,
-                                  child: InkWell(
-                                    onTap: () => selectTab(i),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 8,
-                                      ),
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          AnimatedScale(
-                                            scale: tab == i ? 1.12 : 1.0,
-                                            duration: const Duration(
-                                              milliseconds: 200,
-                                            ),
-                                            curve: Curves.easeOutBack,
-                                            child: Icon(
-                                              [
-                                                CupertinoIcons.layers,
-                                                CupertinoIcons.compass,
-                                                CupertinoIcons.briefcase,
-                                              ][i],
-                                              size: 26,
-                                              color: tab == i
-                                                  ? (dark(context)
-                                                        ? mint
-                                                        : green)
-                                                  : Colors.grey,
-                                            ),
-                                          ),
-                                          AnimatedDefaultTextStyle(
-                                            duration: const Duration(
-                                              milliseconds: 200,
-                                            ),
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: tab == i
-                                                  ? FontWeight.w700
-                                                  : FontWeight.w500,
-                                              color: tab == i
-                                                  ? (dark(context)
-                                                        ? mint
-                                                        : green)
-                                                  : Colors.grey.shade600,
-                                            ),
-                                            child: Text(label),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
+                                    );
+                                  },
                                 ),
-                              ),
-                            const SizedBox(
-                              height: 30,
-                              child: VerticalDivider(),
+                            ],
+                          ),
+                          blur: true,
+                        )
+                      : LiquidTabBar(
+                          key: const ValueKey('nav-bar'),
+                          index: tab,
+                          onChanged: selectTab,
+                          accent: mint,
+                          ink: ink,
+                          activeTint: green,
+                          items: const [
+                            LiquidTabItem(
+                              label: '进度',
+                              icon: CupertinoIcons.layers,
+                              activeIcon: CupertinoIcons.layers_fill,
                             ),
-                            Padding(
-                              padding: const EdgeInsets.only(right: 9),
-                              child: PressScale(
-                                scale: 0.9,
-                                haptic: true,
-                                child: Glass(
-                                  IconButton(
-                                    tooltip: '新增投递',
-                                    icon: const Icon(Icons.add, size: 27),
-                                    onPressed: () => edit(),
-                                  ),
-                                  radius: 30,
-                                ),
-                              ),
+                            LiquidTabItem(
+                              label: '发现',
+                              icon: CupertinoIcons.compass,
+                              activeIcon: CupertinoIcons.compass_fill,
+                            ),
+                            LiquidTabItem(
+                              label: '管理',
+                              icon: CupertinoIcons.briefcase,
+                              activeIcon: CupertinoIcons.briefcase_fill,
                             ),
                           ],
                         ),
-                        radius: 40,
-                        blur: true,
-                      ),
+                ),
               ),
             ),
         ],

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'glass.dart';
+import 'haptics.dart';
 import 'model.dart';
 import 'motion.dart';
 import 'settings.dart';
@@ -66,6 +67,7 @@ class _WelcomeState extends ConsumerState<Welcome> {
           final store = ref.read(settings.notifier);
           await store.put('current', batch);
           await store.put('started', true);
+          Haptics.success();
           if (mounted) widget.finish();
         }).popIn(index: 4),
       ],

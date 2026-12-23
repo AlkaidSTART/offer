@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'glass.dart';
+import 'haptics.dart';
 import 'model.dart';
 import 'motion.dart';
 
@@ -71,11 +72,15 @@ class _PrefsState extends ConsumerState<PreferencesPage> {
       SwitchListTile.adaptive(
         title: const Text('保留薪资未知岗位'),
         value: values['unknown'] ?? true,
-        onChanged: (v) => setState(() => values['unknown'] = v),
+        onChanged: (v) {
+          Haptics.tap();
+          setState(() => values['unknown'] = v);
+        },
       ),
     ]),
     primary('保存', () async {
       await ref.read(settings.notifier).put('prefs', values);
+      Haptics.success();
       if (context.mounted) Navigator.pop(context, true);
     }),
   ]);
@@ -333,7 +338,10 @@ class _FavoritesState extends State<Favorites> {
                 trailing: IconButton(
                   tooltip: '取消收藏',
                   icon: const Icon(Icons.bookmark, color: green),
-                  onPressed: () => setState(() => widget.toggle(j)),
+                  onPressed: () {
+                    Haptics.tap();
+                    setState(() => widget.toggle(j));
+                  },
                 ),
                 onTap: expired
                     ? null

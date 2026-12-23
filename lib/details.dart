@@ -1,12 +1,12 @@
 import 'package:add_2_calendar/add_2_calendar.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'glass.dart';
+import 'haptics.dart';
 import 'discovery.dart';
 import 'model.dart';
 import 'motion.dart';
@@ -45,7 +45,9 @@ class Timeline extends ConsumerWidget {
                   endDate: start.add(const Duration(hours: 1)),
                 ),
               );
+              Haptics.success();
             } catch (_) {
+              Haptics.error();
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('无法打开系统日历，面试记录已保留')),
@@ -114,6 +116,7 @@ class Timeline extends ConsumerWidget {
       icon: const Icon(Icons.archive_outlined),
       label: const Text('归档投递'),
       onPressed: () async {
+        Haptics.warning();
         await ref.read(board.notifier).save(a.toggleArchive(), a);
         if (context.mounted) Navigator.pop(context, false);
       },
@@ -122,6 +125,7 @@ class Timeline extends ConsumerWidget {
       icon: const Icon(Icons.delete_outline),
       label: const Text('移入回收站'),
       onPressed: () async {
+        Haptics.warning();
         await ref.read(board.notifier).save(a.recycle(), a);
         if (context.mounted) Navigator.pop(context, false);
       },
@@ -221,7 +225,7 @@ class _EditState extends ConsumerState<EditPage>
   Future<void> submit() async {
     if (busy) return;
     if (!form.currentState!.saveAndValidate()) {
-      HapticFeedback.heavyImpact();
+      Haptics.error();
       shakeCtrl.forward(from: 0);
       return;
     }
@@ -296,6 +300,7 @@ class _EditState extends ConsumerState<EditPage>
       }
       if (mounted) Navigator.pop(context, item);
     } catch (_) {
+      Haptics.error();
       if (mounted) {
         setState(() => busy = false);
         ScaffoldMessenger.of(context)
@@ -372,6 +377,7 @@ class _EditState extends ConsumerState<EditPage>
                         label: Text(name),
                         selected: chosen == name,
                         onSelected: (v) {
+                          Haptics.tap();
                           setState(() => chosen = v ? name : null);
                           if (stage == '面试中' && v) {
                             form.currentState?.fields['round']?.didChange(name);
@@ -418,7 +424,10 @@ class _EditState extends ConsumerState<EditPage>
               SwitchListTile.adaptive(
                 title: const Text('添加到系统日历'),
                 value: calendar,
-                onChanged: (v) => setState(() => calendar = v),
+                onChanged: (v) {
+                  Haptics.tap();
+                  setState(() => calendar = v);
+                },
               ),
             if (stage == '已结束') ...[
               select(
@@ -651,9 +660,12 @@ class _ArchiveState extends ConsumerState<ArchivePage> {
               ),
               trailing: pill(
                 trash ? '恢复' : '取消归档',
-                () => ref
-                    .read(board.notifier)
-                    .save(trash ? a.recycle() : a.toggleArchive(), a),
+                () {
+                  Haptics.success();
+                  ref
+                      .read(board.notifier)
+                      .save(trash ? a.recycle() : a.toggleArchive(), a);
+                },
                 selected: true,
               ),
             ),
