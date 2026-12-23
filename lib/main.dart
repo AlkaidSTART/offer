@@ -44,7 +44,7 @@ class MyApp extends StatelessWidget {
       colorScheme: ColorScheme.fromSeed(seedColor: ink, brightness: b),
       scaffoldBackgroundColor: b == Brightness.dark
           ? const Color(0xff0b0d14)
-          : const Color(0xfff8f9fc),
+          : Colors.white,
       fontFamilyFallback: const ['PingFang SC', 'Noto Sans CJK SC'],
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
@@ -281,7 +281,6 @@ class _HomeState extends ConsumerState<Home> {
               ),
       ),
     ),
-    blur: true,
     radius: 30,
   );
   Widget strip(List<Widget> children) => Padding(
@@ -972,14 +971,10 @@ class _HomeState extends ConsumerState<Home> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        (dark(context)
-                                ? const Color(0xff0b0d14)
-                                : const Color(0xfff8f9fc))
+                        (dark(context) ? const Color(0xff0b0d14) : Colors.white)
                             .withValues(alpha: 0),
-                        (dark(context)
-                                ? const Color(0xff0b0d14)
-                                : const Color(0xfff8f9fc))
-                            .withValues(alpha: 0.78),
+                        (dark(context) ? const Color(0xff0b0d14) : Colors.white)
+                            .withValues(alpha: 0.88),
                       ],
                     ),
                   ),

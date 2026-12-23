@@ -31,104 +31,15 @@ class Surface extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = dark(context);
     return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xff0b0d14) : const Color(0xfff8f9fc),
-            ),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                // Top-right warm daylight peach glow for optimism & warmth
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: const Alignment(0.90, -0.78),
-                      radius: 1.05,
-                      colors: isDark
-                          ? [
-                              const Color(0xfff59e0b).withValues(alpha: 0.10),
-                              Colors.transparent,
-                            ]
-                          : [
-                              const Color(0xffffe4cc).withValues(alpha: 0.62),
-                              const Color(0xfffff2e6).withValues(alpha: 0.24),
-                              Colors.transparent,
-                            ],
-                    ),
-                  ),
-                ),
-                // Top-left clear morning sky-blue glow matching brand accent
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: const Alignment(-0.88, -0.52),
-                      radius: 1.0,
-                      colors: isDark
-                          ? [
-                              const Color(0xff3b82f6).withValues(alpha: 0.16),
-                              Colors.transparent,
-                            ]
-                          : [
-                              const Color(0xffd4e6ff).withValues(alpha: 0.62),
-                              const Color(0xffedf4ff).withValues(alpha: 0.20),
-                              Colors.transparent,
-                            ],
-                    ),
-                  ),
-                ),
-                // Bottom-right soft lilac-mist glow refracting through tab bar
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: const Alignment(0.55, 0.94),
-                      radius: 0.98,
-                      colors: isDark
-                          ? [
-                              const Color(0xff7c3aed).withValues(alpha: 0.12),
-                              Colors.transparent,
-                            ]
-                          : [
-                              const Color(0xffe7deff).withValues(alpha: 0.48),
-                              const Color(0xfff2eeff).withValues(alpha: 0.18),
-                              Colors.transparent,
-                            ],
-                    ),
-                  ),
-                ),
-                // Bottom-left faint warm rose-sand kiss to balance cool lilac
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: const Alignment(-0.75, 0.85),
-                      radius: 0.85,
-                      colors: isDark
-                          ? [
-                              const Color(0xffec4899).withValues(alpha: 0.06),
-                              Colors.transparent,
-                            ]
-                          : [
-                              const Color(0xffffe6ec).withValues(alpha: 0.34),
-                              Colors.transparent,
-                            ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+      backgroundColor: isDark ? const Color(0xff0b0d14) : Colors.white,
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: child,
           ),
-          SafeArea(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 620),
-                child: child,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -155,15 +66,15 @@ BoxDecoration glassDecoration(
                     const Color(0xff1c1c1e).withValues(alpha: 0.72),
                   ]
                 : [
-                    Colors.white.withValues(alpha: blur ? 0.78 : 0.84),
-                    Colors.white.withValues(alpha: blur ? 0.58 : 0.68),
+                    Colors.white.withValues(alpha: blur ? 0.90 : 0.94),
+                    const Color(0xfffafbfd).withValues(alpha: blur ? 0.84 : 0.90),
                   ],
           ),
     border: Border.all(
       color: isDark
           ? Colors.white.withValues(alpha: 0.14)
-          : Colors.white.withValues(alpha: 0.94),
-      width: 1.0,
+          : const Color(0xff0f172a).withValues(alpha: 0.06),
+      width: 0.9,
     ),
   );
 }
@@ -217,7 +128,7 @@ class Glass extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         child: blur
             ? BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
                 child: box,
               )
             : box,
@@ -315,7 +226,6 @@ Widget group(List<Widget> rows) => Builder(
         ],
       ],
     ),
-    blur: true,
   ),
 );
 Widget section(
@@ -396,6 +306,44 @@ Widget heading(String title, {String? subtitle, Widget? action}) => Builder(
     );
   },
 );
+(List<Color>, Color) _macaronFor(String label, bool isDark) {
+  if (isDark) {
+    if (label.startsWith('面试')) {
+      return (const [Color(0xff2a3f66), Color(0xff233658)], const Color(0xffb8d9ff));
+    }
+    if (label.startsWith('Offer')) {
+      return (const [Color(0xff214537), Color(0xff1b3a2e)], const Color(0xffa6e8c8));
+    }
+    if (label.startsWith('已投递')) {
+      return (const [Color(0xff3b3358), Color(0xff302948)], const Color(0xffd5c8ff));
+    }
+    if (label.startsWith('笔试')) {
+      return (const [Color(0xff52362c), Color(0xff442c24)], const Color(0xffffccb8));
+    }
+    if (label.startsWith('待投递')) {
+      return (const [Color(0xff4d3f22), Color(0xff40341c)], const Color(0xffffe3a3));
+    }
+    return (const [Color(0xff2c3d62), Color(0xff3a335c)], const Color(0xffcfe0ff));
+  }
+  if (label.startsWith('面试')) {
+    return (const [Color(0xffd8ecff), Color(0xffc9e3ff)], const Color(0xff22518c));
+  }
+  if (label.startsWith('Offer')) {
+    return (const [Color(0xffd7f5e8), Color(0xffc5edd9)], const Color(0xff1f6b4c));
+  }
+  if (label.startsWith('已投递')) {
+    return (const [Color(0xffede6ff), Color(0xffe1d8ff)], const Color(0xff52408c));
+  }
+  if (label.startsWith('笔试')) {
+    return (const [Color(0xffffe5da), Color(0xffffd8c9)], const Color(0xff994b30));
+  }
+  if (label.startsWith('待投递')) {
+    return (const [Color(0xfffff2c9), Color(0xffffe8ad)], const Color(0xff876018));
+  }
+  // 默认 / 「全部」：马卡龙海盐蓝渐香芋紫
+  return (const [Color(0xffd9ecff), Color(0xffe8e2ff)], const Color(0xff334b8e));
+}
+
 Widget pill(
   String label,
   VoidCallback tap, {
@@ -404,6 +352,7 @@ Widget pill(
 }) => Builder(
   builder: (context) {
     final isDark = dark(context);
+    final (colors, fg) = _macaronFor(label, isDark);
     return PressScale(
       scale: 0.95,
       haptic: true,
@@ -414,24 +363,28 @@ Widget pill(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: isDark
-                      ? [const Color(0xff3b82f6), const Color(0xff2563eb)]
-                      : [const Color(0xff2563eb), const Color(0xff3b82f6)],
+                  colors: colors,
+                ),
+                border: Border.all(
+                  color: isDark
+                      ? fg.withValues(alpha: 0.28)
+                      : Colors.white.withValues(alpha: 0.92),
+                  width: 1.0,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xff2563eb)
-                        .withValues(alpha: isDark ? 0.32 : 0.28),
+                    color: (isDark ? Colors.black : colors.first)
+                        .withValues(alpha: isDark ? 0.28 : 0.65),
                     blurRadius: 12,
                     offset: const Offset(0, 4),
-                    spreadRadius: -2,
+                    spreadRadius: -3,
                   ),
                 ],
               ),
               child: TextButton(
                 onPressed: tap,
                 style: TextButton.styleFrom(
-                  foregroundColor: Colors.white,
+                  foregroundColor: fg,
                   minimumSize: const Size(52, 38),
                   padding: const EdgeInsets.symmetric(horizontal: 15),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -492,7 +445,6 @@ Widget pill(
                 ),
               ),
               radius: 40,
-              blur: true,
             ),
     );
   },
@@ -632,7 +584,6 @@ Widget findBox(String hint, ValueChanged<String> onChanged) => Glass(
     onChanged: onChanged,
   ),
   radius: 40,
-  blur: true,
 );
 Widget primary(String text, VoidCallback? onTap) => Padding(
   padding: const EdgeInsets.only(top: 22),
@@ -704,7 +655,6 @@ Widget heroArt(IconData icon) => SizedBox(
                           const Color(0x99ebe3ff),
                         ][i],
                         radius: 24,
-                        blur: true,
                       )
                       .animate(delay: ((2 - i) * 90).ms)
                       .fadeIn(duration: 340.ms, curve: Curves.easeOutCubic)

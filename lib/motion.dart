@@ -239,9 +239,10 @@ class _LiquidTabBarState extends State<LiquidTabBar>
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(999),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              child: DecoratedBox(
+            child: RepaintBoundary(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                child: DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(999),
                   gradient: LinearGradient(
@@ -253,15 +254,15 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                             const Color(0xff131722).withValues(alpha: 0.64),
                           ]
                         : [
-                            Colors.white.withValues(alpha: 0.68),
-                            Colors.white.withValues(alpha: 0.52),
+                            const Color(0xfff3f4f8).withValues(alpha: 0.86),
+                            const Color(0xffeaecef).withValues(alpha: 0.80),
                           ],
                   ),
                   border: Border.all(
                     color: isDark
                         ? Colors.white.withValues(alpha: 0.18)
-                        : Colors.white.withValues(alpha: 0.90),
-                    width: 1.0,
+                        : const Color(0xff0f172a).withValues(alpha: 0.06),
+                    width: 0.9,
                   ),
                 ),
                 child: Padding(
@@ -523,6 +524,7 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                   ),
                 ),
               ),
+            ),
             ),
           ),
         ),
