@@ -249,12 +249,12 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                     end: Alignment.bottomCenter,
                     colors: isDark
                         ? [
-                            const Color(0xff2c2c2e).withValues(alpha: 0.72),
-                            const Color(0xff1c1c1e).withValues(alpha: 0.64),
+                            const Color(0xff1e2433).withValues(alpha: 0.72),
+                            const Color(0xff131722).withValues(alpha: 0.64),
                           ]
                         : [
-                            const Color(0xfff4f4f8).withValues(alpha: 0.66),
-                            const Color(0xffe8e8ef).withValues(alpha: 0.56),
+                            Colors.white.withValues(alpha: 0.68),
+                            Colors.white.withValues(alpha: 0.52),
                           ],
                   ),
                   border: Border.all(
@@ -470,13 +470,13 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                                       color: widget.index == i
                                                           ? (isDark
                                                                 ? const Color(
-                                                                    0xff0a84ff,
+                                                                    0xff60a5fa,
                                                                   )
                                                                 : widget.ink)
                                                           : (isDark
                                                                 ? Colors.white60
                                                                 : const Color(
-                                                                    0xff6e6e73,
+                                                                    0xff64748b,
                                                                   )),
                                                     ),
                                                   ),
@@ -496,13 +496,13 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                                     color: widget.index == i
                                                         ? (isDark
                                                               ? const Color(
-                                                                  0xff0a84ff,
+                                                                  0xff60a5fa,
                                                                 )
                                                               : widget.ink)
                                                         : (isDark
                                                               ? Colors.white60
                                                               : const Color(
-                                                                  0xff6e6e73,
+                                                                  0xff64748b,
                                                                 )),
                                                   ),
                                                   child: Text(item.label),

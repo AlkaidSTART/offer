@@ -7,20 +7,20 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'motion.dart';
 
-const mint = Color(0xffe8f2ff),
-    ink = Color(0xff007aff),
-    green = Color(0xff007aff),
-    muted = Color(0xff6e6e73),
-    headingInk = Color(0xff1c1c1e);
+const mint = Color(0xffeaf1ff),
+    ink = Color(0xff2563eb),
+    green = Color(0xff2563eb),
+    muted = Color(0xff64748b),
+    headingInk = Color(0xff0f172a);
 bool dark(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
 
 Color stageColor(String name) {
-  if (name.startsWith('面试')) return const Color(0xff007aff);
-  if (name.startsWith('Offer')) return const Color(0xff34c759);
-  if (name.startsWith('笔试')) return const Color(0xff5856d6);
-  if (name.startsWith('待投递')) return const Color(0xffff9500);
-  if (name.startsWith('已投递')) return const Color(0xff8e8e93);
-  if (name.startsWith('已结束')) return const Color(0xffaeaeb2);
+  if (name.startsWith('面试')) return const Color(0xff2563eb);
+  if (name.startsWith('Offer')) return const Color(0xff10b981);
+  if (name.startsWith('笔试')) return const Color(0xff7c3aed);
+  if (name.startsWith('待投递')) return const Color(0xfff59e0b);
+  if (name.startsWith('已投递')) return const Color(0xff94a3b8);
+  if (name.startsWith('已结束')) return const Color(0xffcbd5e1);
   return ink;
 }
 
@@ -36,61 +36,81 @@ class Surface extends StatelessWidget {
         children: [
           DecoratedBox(
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xff090b0f) : const Color(0xfff2f2f7),
+              color: isDark ? const Color(0xff0b0d14) : const Color(0xfff8f9fc),
             ),
             child: Stack(
               fit: StackFit.expand,
               children: [
-                // Top-right ultra-soft cool sky-silver glow
+                // Top-right warm daylight peach glow for optimism & warmth
                 DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: RadialGradient(
-                      center: const Alignment(0.88, -0.82),
+                      center: const Alignment(0.90, -0.78),
                       radius: 1.05,
                       colors: isDark
                           ? [
-                              const Color(0xff0a84ff).withValues(alpha: 0.16),
+                              const Color(0xfff59e0b).withValues(alpha: 0.10),
                               Colors.transparent,
                             ]
                           : [
-                              const Color(0xffd9e8ff).withValues(alpha: 0.65),
-                              const Color(0xffeaf2ff).withValues(alpha: 0.22),
+                              const Color(0xffffe4cc).withValues(alpha: 0.62),
+                              const Color(0xfffff2e6).withValues(alpha: 0.24),
                               Colors.transparent,
                             ],
                     ),
                   ),
                 ),
-                // Top-left subtle crystal lavender-silver glow
+                // Top-left clear morning sky-blue glow matching brand accent
                 DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: RadialGradient(
-                      center: const Alignment(-0.92, -0.42),
-                      radius: 0.95,
+                      center: const Alignment(-0.88, -0.52),
+                      radius: 1.0,
                       colors: isDark
                           ? [
-                              const Color(0xff5e5ce6).withValues(alpha: 0.12),
+                              const Color(0xff3b82f6).withValues(alpha: 0.16),
                               Colors.transparent,
                             ]
                           : [
-                              const Color(0xffe6e5ff).withValues(alpha: 0.42),
+                              const Color(0xffd4e6ff).withValues(alpha: 0.62),
+                              const Color(0xffedf4ff).withValues(alpha: 0.20),
                               Colors.transparent,
                             ],
                     ),
                   ),
                 ),
-                // Bottom subtle cool-silver light for liquid glass refraction
+                // Bottom-right soft lilac-mist glow refracting through tab bar
                 DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: RadialGradient(
-                      center: const Alignment(0.45, 0.96),
-                      radius: 0.95,
+                      center: const Alignment(0.55, 0.94),
+                      radius: 0.98,
                       colors: isDark
                           ? [
-                              const Color(0xff64d2ff).withValues(alpha: 0.08),
+                              const Color(0xff7c3aed).withValues(alpha: 0.12),
                               Colors.transparent,
                             ]
                           : [
-                              const Color(0xffdce9ff).withValues(alpha: 0.48),
+                              const Color(0xffe7deff).withValues(alpha: 0.48),
+                              const Color(0xfff2eeff).withValues(alpha: 0.18),
+                              Colors.transparent,
+                            ],
+                    ),
+                  ),
+                ),
+                // Bottom-left faint warm rose-sand kiss to balance cool lilac
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(-0.75, 0.85),
+                      radius: 0.85,
+                      colors: isDark
+                          ? [
+                              const Color(0xffec4899).withValues(alpha: 0.06),
+                              Colors.transparent,
+                            ]
+                          : [
+                              const Color(0xffffe6ec).withValues(alpha: 0.34),
                               Colors.transparent,
                             ],
                     ),
@@ -387,46 +407,93 @@ Widget pill(
     return PressScale(
       scale: 0.95,
       haptic: true,
-      child: Glass(
-        TextButton(
-          onPressed: tap,
-          style: TextButton.styleFrom(
-            foregroundColor: selected
-                ? (isDark ? const Color(0xff0a84ff) : ink)
-                : (isDark ? Colors.white70 : const Color(0xff3a3a3c)),
-            minimumSize: const Size(52, 38),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+      child: selected
+          ? DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(40),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: isDark
+                      ? [const Color(0xff3b82f6), const Color(0xff2563eb)]
+                      : [const Color(0xff2563eb), const Color(0xff3b82f6)],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xff2563eb)
+                        .withValues(alpha: isDark ? 0.32 : 0.28),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                    spreadRadius: -2,
                   ),
+                ],
+              ),
+              child: TextButton(
+                onPressed: tap,
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(52, 38),
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: const StadiumBorder(),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.1,
+                        ),
+                      ),
+                    ),
+                    if (icon != null) ...[
+                      const SizedBox(width: 2),
+                      Icon(icon, size: 17),
+                    ],
+                  ],
                 ),
               ),
-              if (icon != null) ...[
-                const SizedBox(width: 2),
-                Icon(icon, size: 18),
-              ],
-            ],
-          ),
-        ),
-        radius: 40,
-        blur: true,
-        color: selected
-            ? (isDark
-                  ? Colors.white.withValues(alpha: 0.18)
-                  : Colors.white.withValues(alpha: 0.95))
-            : null,
-      ),
+            )
+          : Glass(
+              TextButton(
+                onPressed: tap,
+                style: TextButton.styleFrom(
+                  foregroundColor:
+                      isDark ? Colors.white70 : const Color(0xff334155),
+                  minimumSize: const Size(52, 38),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    if (icon != null) ...[
+                      const SizedBox(width: 2),
+                      Icon(icon, size: 17),
+                    ],
+                  ],
+                ),
+              ),
+              radius: 40,
+              blur: true,
+            ),
     );
   },
 );
@@ -572,19 +639,38 @@ Widget primary(String text, VoidCallback? onTap) => Padding(
   child: PressScale(
     scale: 0.97,
     haptic: onTap != null,
-    child: Glass(
-      FilledButton(
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(38),
+        gradient: onTap == null
+            ? null
+            : const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xff2563eb), Color(0xff3b82f6)],
+              ),
+        color: onTap == null ? Colors.grey.shade300 : null,
+        boxShadow: onTap == null
+            ? null
+            : [
+                BoxShadow(
+                  color: const Color(0xff2563eb).withValues(alpha: 0.28),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                  spreadRadius: -3,
+                ),
+              ],
+      ),
+      child: FilledButton(
         onPressed: onTap,
         style: FilledButton.styleFrom(
           backgroundColor: Colors.transparent,
-          foregroundColor: ink,
+          foregroundColor: Colors.white,
           minimumSize: const Size.fromHeight(54),
+          shape: const StadiumBorder(),
         ),
         child: Text(text),
       ),
-      color: onTap == null ? Colors.grey.shade300 : mint.withValues(alpha: .89),
-      blur: true,
-      radius: 38,
     ),
   ),
 );
@@ -613,9 +699,9 @@ Widget heroArt(IconData icon) => SizedBox(
                               : null,
                         ),
                         color: [
-                          const Color(0xcceef5ff),
-                          const Color(0x99dceaff),
-                          const Color(0x88e6e4ff),
+                          const Color(0xd6eef4ff),
+                          const Color(0xa6ffebd9),
+                          const Color(0x99ebe3ff),
                         ][i],
                         radius: 24,
                         blur: true,

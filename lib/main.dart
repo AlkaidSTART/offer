@@ -43,8 +43,8 @@ class MyApp extends StatelessWidget {
       brightness: b,
       colorScheme: ColorScheme.fromSeed(seedColor: ink, brightness: b),
       scaffoldBackgroundColor: b == Brightness.dark
-          ? const Color(0xff090b0f)
-          : const Color(0xfff2f2f7),
+          ? const Color(0xff0b0d14)
+          : const Color(0xfff8f9fc),
       fontFamilyFallback: const ['PingFang SC', 'Noto Sans CJK SC'],
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
@@ -342,8 +342,12 @@ class _HomeState extends ConsumerState<Home> {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: isDark ? 0.22 : 0.11),
+                      color: accent.withValues(alpha: isDark ? 0.20 : 0.09),
                       borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: accent.withValues(alpha: isDark ? 0.30 : 0.16),
+                        width: 0.8,
+                      ),
                     ),
                     child: Text(
                       a.status,
@@ -351,9 +355,9 @@ class _HomeState extends ConsumerState<Home> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        fontSize: 12.5,
+                        fontSize: 12,
                         color: customColor ??
-                            (isDark ? const Color(0xff64d2ff) : accent),
+                            (isDark ? const Color(0xff93c5fd) : accent),
                       ),
                     ),
                   )
@@ -969,13 +973,13 @@ class _HomeState extends ConsumerState<Home> {
                       end: Alignment.bottomCenter,
                       colors: [
                         (dark(context)
-                                ? const Color(0xff090b0f)
-                                : const Color(0xfff2f2f7))
+                                ? const Color(0xff0b0d14)
+                                : const Color(0xfff8f9fc))
                             .withValues(alpha: 0),
                         (dark(context)
-                                ? const Color(0xff090b0f)
-                                : const Color(0xfff2f2f7))
-                            .withValues(alpha: 0.88),
+                                ? const Color(0xff0b0d14)
+                                : const Color(0xfff8f9fc))
+                            .withValues(alpha: 0.78),
                       ],
                     ),
                   ),
