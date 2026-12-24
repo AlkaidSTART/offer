@@ -134,18 +134,9 @@ Widget pill(
 }) => Builder(
   builder: (context) {
     final p = paletteOf(context);
-    final tint = dotColor;
-    final bg = selected
-        ? (tint != null ? tint.withValues(alpha: 0.26) : p.pillSelectedBg)
-        : p.pillBg;
-    final fg = selected
-        ? (tint != null ? legibleInkOf(tint) : p.pillSelectedFg)
-        : p.pillFg;
-    final border = selected
-        ? (tint != null
-              ? tint.withValues(alpha: 0.55)
-              : p.dopamineBlue.withValues(alpha: 0.45))
-        : p.pillBorder;
+    final bg = selected ? p.pillSelectedBg : p.pillBg;
+    final fg = selected ? p.pillSelectedFg : p.pillFg;
+    final border = selected ? Colors.transparent : p.pillBorder;
     return PressScale(
       scale: 0.95,
       haptic: true,
@@ -158,11 +149,9 @@ Widget pill(
           border: Border.all(color: border, width: 1.0),
           boxShadow: [
             BoxShadow(
-              color: (selected && tint != null ? tint : p.shadow).withValues(
-                alpha: selected ? 0.16 : 0.04,
-              ),
-              blurRadius: selected ? 8 : 2,
-              offset: const Offset(0, 2),
+              color: p.shadow.withValues(alpha: selected ? 0.10 : 0.03),
+              blurRadius: selected ? 6 : 2,
+              offset: const Offset(0, 1.5),
             ),
           ],
         ),
@@ -182,6 +171,19 @@ Widget pill(
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (dotColor != null) ...[
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? dotColor.withValues(alpha: 0.95)
+                          : dotColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
                 Flexible(
                   child: Text(
                     label,
@@ -346,18 +348,7 @@ Widget setting(
 }) => Builder(
   builder: (context) {
     final p = paletteOf(context);
-    final leadingWidget = iconColor == null
-        ? Icon(icon, color: p.textSecondary, size: 20)
-        : Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: iconColor.withValues(alpha: 0.22),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            alignment: Alignment.center,
-            child: Icon(icon, color: legibleInkOf(iconColor), size: 17),
-          );
+    final leadingWidget = Icon(icon, color: p.textSecondary, size: 20);
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       leading: leadingWidget,
@@ -465,48 +456,33 @@ Widget primary(String text, VoidCallback? onTap) => Builder(
 Widget heroArt(IconData icon, {Color? accent}) => Builder(
   builder: (context) {
     final p = paletteOf(context);
-    final tint = accent ?? p.dopamineLavender;
-    final inkColor = legibleInkOf(tint);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 26),
       child: Center(
         child: Container(
-          width: 78,
-          height: 78,
+          width: 74,
+          height: 74,
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [p.elevated, tint.withValues(alpha: 0.16)],
-            ),
+            color: p.elevated,
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: tint.withValues(alpha: 0.35), width: 1.1),
+            border: Border.all(color: p.border, width: 1.0),
             boxShadow: [
               BoxShadow(
-                color: tint.withValues(alpha: 0.28),
-                blurRadius: 20,
-                offset: const Offset(0, 8),
-                spreadRadius: -4,
-              ),
-              BoxShadow(
                 color: p.shadow,
-                blurRadius: 6,
-                offset: const Offset(0, 2),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
+                spreadRadius: -3,
               ),
             ],
           ),
           child: Container(
             decoration: BoxDecoration(
-              color: tint.withValues(alpha: 0.20),
+              color: p.track,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.65),
-                width: 1,
-              ),
             ),
             alignment: Alignment.center,
-            child: Icon(icon, color: inkColor, size: 30),
+            child: Icon(icon, color: p.textPrimary, size: 28),
           ),
         ),
       ),

@@ -139,8 +139,8 @@ Future<AppThemeMode?> pickThemeMode(
   builder: (ctx) {
     final p = paletteOf(ctx);
     const options = [
-      (AppThemeMode.light, AppPalette.light, '纯白 · 低饱和多巴胺'),
-      (AppThemeMode.cream, AppPalette.cream, '暖白 · 奶油多巴胺'),
+      (AppThemeMode.light, AppPalette.light, '简约通透'),
+      (AppThemeMode.cream, AppPalette.cream, '温和护眼'),
     ];
     Widget card((AppThemeMode, AppPalette, String) item) {
       final (mode, preview, desc) = item;
@@ -183,7 +183,7 @@ Future<AppThemeMode?> pickThemeMode(
                               width: 14,
                               height: 14,
                               decoration: BoxDecoration(
-                                color: preview.accent,
+                                color: preview.primaryBg,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                             ),
@@ -193,7 +193,7 @@ Future<AppThemeMode?> pickThemeMode(
                                 height: 5,
                                 decoration: BoxDecoration(
                                   color: preview.textPrimary.withValues(
-                                    alpha: 0.75,
+                                    alpha: 0.72,
                                   ),
                                   borderRadius: BorderRadius.circular(3),
                                 ),
@@ -203,17 +203,24 @@ Future<AppThemeMode?> pickThemeMode(
                         ),
                         const SizedBox(height: 6),
                         Row(
-                          spacing: 4,
+                          spacing: 5,
                           children: [
-                            for (final hex in dopamineColors)
-                              Container(
-                                width: 9,
-                                height: 9,
-                                decoration: BoxDecoration(
-                                  color: Color(hex),
-                                  shape: BoxShape.circle,
-                                ),
+                            Container(
+                              width: 28,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: preview.track,
+                                borderRadius: BorderRadius.circular(3),
                               ),
+                            ),
+                            Container(
+                              width: 18,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: preview.accent.withValues(alpha: 0.25),
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            ),
                           ],
                         ),
                       ],

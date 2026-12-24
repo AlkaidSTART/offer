@@ -290,22 +290,14 @@ class _LuxurySpeedDialFabState extends State<LuxurySpeedDialFab>
                                       width: 36,
                                       height: 36,
                                       decoration: BoxDecoration(
-                                        color: action.color.withValues(
-                                          alpha: 0.28,
-                                        ),
+                                        color: p.track,
                                         borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(
-                                          color: action.color.withValues(
-                                            alpha: 0.55,
-                                          ),
-                                          width: 0.9,
-                                        ),
                                       ),
                                       alignment: Alignment.center,
                                       child: Icon(
                                         action.icon,
                                         size: 19,
-                                        color: legibleInkOf(action.color),
+                                        color: p.textPrimary,
                                       ),
                                     ),
                                   ],
@@ -314,8 +306,6 @@ class _LuxurySpeedDialFabState extends State<LuxurySpeedDialFab>
                             ),
                             radius: 18,
                             blur: true,
-                            borderColor: action.color.withValues(alpha: 0.45),
-                            glowColor: action.color,
                           ),
                         ),
                       ),
@@ -332,36 +322,24 @@ class _LuxurySpeedDialFabState extends State<LuxurySpeedDialFab>
                         height: 56,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: _open
-                                ? [p.elevated, p.track]
-                                : [
-                                    p.primaryBg,
-                                    Color.lerp(
-                                      p.primaryBg,
-                                      p.dopamineLavenderInk,
-                                      0.32,
-                                    )!,
-                                  ],
-                          ),
+                          color: _open ? p.elevated : p.primaryBg,
                           border: Border.all(
                             color: _open
                                 ? p.border
-                                : Colors.white.withValues(alpha: 0.22),
+                                : Colors.white.withValues(alpha: 0.12),
                             width: 1.0,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: (_open ? p.shadow : p.dopamineLavender)
-                                  .withValues(alpha: _open ? 0.18 : 0.42),
-                              blurRadius: 18,
-                              offset: const Offset(0, 7),
+                              color: p.shadow.withValues(
+                                alpha: _open ? 0.14 : 0.22,
+                              ),
+                              blurRadius: 14,
+                              offset: const Offset(0, 6),
                               spreadRadius: -2,
                             ),
                             BoxShadow(
-                              color: p.shadow.withValues(alpha: 0.16),
+                              color: p.shadow.withValues(alpha: 0.10),
                               blurRadius: 4,
                               offset: const Offset(0, 2),
                             ),
@@ -715,14 +693,6 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                   final widthPx =
                                       (rightSlot - leftSlot) * slotWidth;
                                   final vInset = stretch * 3.5;
-                                  final tabTints = [
-                                    p.dopamineBlue,
-                                    p.dopamineLavender,
-                                    p.dopamineSage,
-                                    p.dopamineRose,
-                                  ];
-                                  final activeTint =
-                                      tabTints[widget.index % tabTints.length];
 
                                   return Positioned(
                                     left: leftPx,
@@ -748,30 +718,14 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                             begin: Alignment.topCenter,
                                             end: Alignment.bottomCenter,
                                             colors: [
-                                              activeTint.withValues(
-                                                alpha: 0.30,
-                                              ),
-                                              activeTint.withValues(
-                                                alpha: 0.16,
-                                              ),
+                                              p.navIndicatorTop,
+                                              p.navIndicatorBottom,
                                             ],
                                           ),
                                           border: Border.all(
-                                            color: activeTint.withValues(
-                                              alpha: 0.45,
-                                            ),
+                                            color: p.navIndicatorBorder,
                                             width: 0.9,
                                           ),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: activeTint.withValues(
-                                                alpha: 0.22,
-                                              ),
-                                              blurRadius: 12,
-                                              offset: const Offset(0, 3),
-                                              spreadRadius: -2,
-                                            ),
-                                          ],
                                         ),
                                       ),
                                     ),

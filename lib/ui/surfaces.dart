@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../model.dart';
 import 'palette.dart';
 
-/// Refined editorial surface with subtle low-saturation dopamine atmospheric silk wash.
+/// Unified minimalist page surface with a single calm background across every page.
 class Surface extends StatelessWidget {
   final Widget child;
   const Surface(this.child, {super.key});
@@ -16,60 +16,14 @@ class Surface extends StatelessWidget {
     final p = paletteOf(context);
     return Scaffold(
       backgroundColor: p.bg,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: const Alignment(-0.85, -0.95),
-                    radius: 1.15,
-                    colors: [p.ambientTop, p.bg.withValues(alpha: 0)],
-                  ),
-                ),
-              ),
-            ),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: child,
           ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: const Alignment(0.95, -0.35),
-                    radius: 1.05,
-                    colors: [
-                      p.dopamineLavender.withValues(alpha: 0.14),
-                      p.bg.withValues(alpha: 0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: const Alignment(-0.7, 0.85),
-                    radius: 1.1,
-                    colors: [p.ambientBottom, p.bg.withValues(alpha: 0)],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          SafeArea(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 620),
-                child: child,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -86,14 +40,7 @@ BoxDecoration glassDecoration(
   final isSolidPrimary = color != null && color == p.primaryBg;
   return BoxDecoration(
     borderRadius: BorderRadius.circular(radius),
-    color: color ?? (blur ? p.cardTop.withValues(alpha: 0.84) : null),
-    gradient: color == null && !blur
-        ? LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [p.cardTop, p.cardBottom],
-          )
-        : null,
+    color: color ?? (blur ? p.cardTop.withValues(alpha: 0.90) : p.cardTop),
     border: Border.all(
       color: borderColor ?? (isSolidPrimary ? Colors.transparent : p.border),
       width: 1.0,
@@ -136,21 +83,14 @@ class Glass extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
         boxShadow: [
-          if (glowColor != null)
-            BoxShadow(
-              color: glowColor!.withValues(alpha: 0.22),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-              spreadRadius: -4,
-            ),
           BoxShadow(
             color: p.shadow,
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
             spreadRadius: -3,
           ),
           BoxShadow(
-            color: p.shadow.withValues(alpha: p.shadow.a * 0.55),
+            color: p.shadow.withValues(alpha: p.shadow.a * 0.5),
             blurRadius: 2,
             offset: const Offset(0, 1),
           ),
@@ -242,9 +182,9 @@ class StatusBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.22),
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.45), width: 0.75),
+        border: Border.all(color: color.withValues(alpha: 0.24), width: 0.75),
       ),
       child: Text(
         label,

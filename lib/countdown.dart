@@ -48,8 +48,6 @@ class _LiveCountdownCardState extends State<LiveCountdownCard> {
   @override
   Widget build(BuildContext context) {
     final p = paletteOf(context);
-    final accent = Color(widget.item.colorValue);
-    final ink = legibleInkOf(accent);
     final diff = widget.item.targetAt.difference(_now);
     final isOngoing = diff.isNegative && diff.abs().inHours < 2;
     final isPast = diff.isNegative && !isOngoing;
@@ -63,21 +61,11 @@ class _LiveCountdownCardState extends State<LiveCountdownCard> {
 
     Widget digitBox(int value, String unit) => Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
         decoration: BoxDecoration(
-          color: p.elevated.withValues(alpha: 0.88),
+          color: p.track,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: accent.withValues(alpha: 0.40),
-            width: 0.9,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: accent.withValues(alpha: 0.14),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
+          border: Border.all(color: p.border, width: 0.75),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -99,7 +87,7 @@ class _LiveCountdownCardState extends State<LiveCountdownCard> {
               style: TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w600,
-                color: ink.withValues(alpha: 0.85),
+                color: p.textSecondary,
               ),
             ),
           ],
@@ -115,7 +103,7 @@ class _LiveCountdownCardState extends State<LiveCountdownCard> {
         ? '即将开始'
         : (widget.item.isCustom ? '自定义提醒' : '已预约');
 
-    final badgeColor = isUrgent || isOngoing ? p.dopamineRose : accent;
+    final badgeColor = isUrgent || isOngoing ? p.danger : p.accent;
 
     return PressScale(
       scale: 0.985,
@@ -124,18 +112,7 @@ class _LiveCountdownCardState extends State<LiveCountdownCard> {
         InkWell(
           borderRadius: BorderRadius.circular(20),
           onTap: widget.onTap,
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  accent.withValues(alpha: 0.22),
-                  p.elevated,
-                  p.dopamineRose.withValues(alpha: 0.10),
-                ],
-              ),
-            ),
+          child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 15, 14, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -152,7 +129,7 @@ class _LiveCountdownCardState extends State<LiveCountdownCard> {
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: ink,
+                          color: p.textSecondary,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
@@ -222,9 +199,7 @@ class _LiveCountdownCardState extends State<LiveCountdownCard> {
           ),
         ),
         radius: 20,
-        borderColor: accent.withValues(alpha: 0.48),
-        glowColor: accent,
-      ).luxurySheen(),
+      ),
     );
   }
 }
@@ -244,23 +219,21 @@ class CountdownCompactTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = paletteOf(context);
     final accent = Color(item.colorValue);
-    final ink = legibleInkOf(accent);
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
       leading: Container(
         width: 38,
         height: 38,
         decoration: BoxDecoration(
-          color: accent.withValues(alpha: 0.24),
+          color: p.track,
           borderRadius: BorderRadius.circular(11),
-          border: Border.all(color: accent.withValues(alpha: 0.45), width: 0.8),
         ),
         alignment: Alignment.center,
         child: Icon(
           item.isCustom
               ? Icons.timer_outlined
               : Icons.event_available_rounded,
-          color: ink,
+          color: p.textPrimary,
           size: 19,
         ),
       ),
@@ -444,7 +417,24 @@ class _CountdownEditorSheetState extends ConsumerState<_CountdownEditorSheet> {
                   errorText: errorText,
                   filled: true,
                   fillColor: p.track,
-                  border: OutlineInputBorder(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  floatingLabelStyle: TextStyle(
+                    color: p.textSecondary,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  border: UnderlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                  enabledBorder: UnderlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                  focusedBorder: UnderlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none,
                   ),
@@ -453,7 +443,7 @@ class _CountdownEditorSheetState extends ConsumerState<_CountdownEditorSheet> {
                   if (errorText != null) setState(() => errorText = null);
                 },
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               TextField(
                 controller: subCtrl,
                 decoration: InputDecoration(
@@ -461,7 +451,24 @@ class _CountdownEditorSheetState extends ConsumerState<_CountdownEditorSheet> {
                   hintText: '如 微信 · iOS 开发 · 腾讯会议',
                   filled: true,
                   fillColor: p.track,
-                  border: OutlineInputBorder(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  floatingLabelStyle: TextStyle(
+                    color: p.textSecondary,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  border: UnderlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                  enabledBorder: UnderlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                  focusedBorder: UnderlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none,
                   ),

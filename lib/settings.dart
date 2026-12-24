@@ -142,15 +142,13 @@ Future<String?> pickBatch(
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        tileColor: current == '全部批次'
-                            ? p.dopamineBlueSoft
-                            : null,
+                        tileColor: current == '全部批次' ? p.track : null,
                         leading: Icon(
                           current == '全部批次'
                               ? Icons.check_circle_rounded
                               : Icons.all_inclusive_rounded,
                           color: current == '全部批次'
-                              ? p.dopamineBlueInk
+                              ? p.textPrimary
                               : p.textSecondary,
                         ),
                         title: Text(
@@ -167,13 +165,10 @@ Future<String?> pickBatch(
                           Navigator.pop(ctx, '全部批次');
                         },
                       ),
-                    for (final (idx, name) in activeList.indexed)
+                    for (final name in activeList)
                       Builder(
                         builder: (context) {
                           final selected = current == name;
-                          final dot = Color(
-                            dopamineColors[idx % dopamineColors.length],
-                          );
                           final count = rows
                               .where((a) => a.batch == name && a.visible)
                               .length;
@@ -181,14 +176,12 @@ Future<String?> pickBatch(
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            tileColor: selected
-                                ? dot.withValues(alpha: 0.18)
-                                : null,
+                            tileColor: selected ? p.track : null,
                             leading: Icon(
                               selected
                                   ? Icons.check_circle_rounded
                                   : Icons.calendar_month_outlined,
-                              color: selected ? legibleInkOf(dot) : dot,
+                              color: selected ? p.textPrimary : p.textSecondary,
                             ),
                             title: Text(
                               name,

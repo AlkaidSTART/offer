@@ -7,17 +7,17 @@ import 'package:offer/model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  test('低饱和多巴胺配色与多样化公司色板校验', () {
+  test('简约统一背景与低饱和语义配色校验', () {
     for (final mode in AppThemeMode.values) {
       final p = AppPalette.resolve(mode);
-      expect(p.dopamineRose, const Color(0xffe8a5ac));
-      expect(p.dopamineBlue, const Color(0xffa4bce0));
-      expect(p.dopamineSage, const Color(0xffa8c9b4));
-      expect(p.dopamineButter, const Color(0xffebd295));
-      expect(p.dopamineLavender, const Color(0xffb9a9d6));
-      // Cream mode should also use dopamine stage colors, not monochrome grey.
-      expect(p.stageInterview, const Color(0xffb9a9d6));
-      expect(p.stageOffer, const Color(0xffa8c9b4));
+      // Unified flat page background without colored ambient gradients.
+      expect(p.ambientTop.a, 0);
+      expect(p.ambientBottom.a, 0);
+      expect(p.cardTop, p.cardBottom);
+      // Distinct, calm semantic stage colors across both light and cream modes.
+      expect(p.stageInterview, const Color(0xff7f6fa6));
+      expect(p.stageOffer, const Color(0xff548c6b));
+      expect(p.stageApplied, const Color(0xff5f81b3));
     }
 
     // Company palette has diverse hues across the color wheel.
