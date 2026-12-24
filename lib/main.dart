@@ -3,19 +3,19 @@ import 'dart:math' show pi;
 
 import 'package:animations/animations.dart';
 import 'package:confetti/confetti.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 
+import 'details.dart';
+import 'discovery.dart';
 import 'glass.dart';
 import 'haptics.dart';
 import 'model.dart';
 import 'motion.dart';
-import 'details.dart';
-import 'discovery.dart';
 import 'settings.dart';
 import 'transfer.dart';
 import 'welcome.dart';
@@ -35,29 +35,110 @@ final router = GoRouter(
   routes: [GoRoute(path: '/', builder: (c, s) => const Home())],
 );
 
-class MyApp extends StatelessWidget {
+class MyApp extends ConsumerWidget {
   const MyApp({super.key});
   @override
-  Widget build(BuildContext context) {
-    ThemeData theme(Brightness b) => ThemeData(
-      brightness: b,
-      colorScheme: ColorScheme.fromSeed(seedColor: ink, brightness: b),
-      scaffoldBackgroundColor: b == Brightness.dark
-          ? const Color(0xff0b0d14)
-          : Colors.white,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = AppThemeMode.fromKey(ref.watch(settings)['theme'] as String?);
+    final systemBrightness = MediaQuery.platformBrightnessOf(context);
+    final p = AppPalette.resolve(mode, systemBrightness);
+    final brightness = p.isDark ? Brightness.dark : Brightness.light;
+    final scheme = ColorScheme.fromSeed(
+      seedColor: p.accent,
+      brightness: brightness,
+      surface: p.elevated,
+    ).copyWith(
+      primary: p.accent,
+      onPrimary: p.primaryFg,
+      secondary: p.accentInk,
+      surface: p.elevated,
+      onSurface: p.textPrimary,
+      onSurfaceVariant: p.textSecondary,
+      outline: p.border,
+      outlineVariant: p.divider,
+      error: p.danger,
+    );
+    final themeData = ThemeData(
+      brightness: brightness,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: p.bg,
+      canvasColor: p.bg,
       fontFamilyFallback: const ['PingFang SC', 'Noto Sans CJK SC'],
+      extensions: [p],
+      dividerColor: p.divider,
+      dialogTheme: DialogThemeData(
+        backgroundColor: p.elevated,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        titleTextStyle: TextStyle(
+          fontSize: 18.5,
+          fontWeight: FontWeight.w700,
+          color: p.textPrimary,
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: p.elevated,
+        surfaceTintColor: Colors.transparent,
+        dragHandleColor: p.textTertiary.withValues(alpha: 0.45),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        textColor: p.textPrimary,
+        iconColor: p.textSecondary,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        hintStyle: TextStyle(color: p.textTertiary),
+        labelStyle: TextStyle(color: p.textSecondary),
+        prefixIconColor: p.textSecondary,
+        suffixIconColor: p.textSecondary,
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: p.pillBg,
+        selectedColor: p.pillSelectedBg,
+        labelStyle: TextStyle(color: p.pillFg),
+        secondaryLabelStyle: TextStyle(color: p.pillSelectedFg),
+        side: BorderSide(color: p.pillBorder, width: 0.8),
+        shape: const StadiumBorder(),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: p.isDark ? p.elevated : p.textPrimary,
+        contentTextStyle: TextStyle(
+          color: p.isDark ? p.textPrimary : Colors.white,
+        ),
+        actionTextColor: p.isDark ? p.accent : const Color(0xff7cf0dc),
+        behavior: SnackBarBehavior.floating,
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 84),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor:
-              b == Brightness.dark ? Colors.white : const Color(0xff1e293b),
+        style: TextButton.styleFrom(foregroundColor: p.accent),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: p.textPrimary,
+          side: BorderSide(color: p.border, width: 1),
+          minimumSize: const Size.fromHeight(48),
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: mint,
-          foregroundColor: ink,
-          minimumSize: const Size.fromHeight(54),
-          textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          backgroundColor: p.primaryBg,
+          foregroundColor: p.primaryFg,
+          minimumSize: const Size.fromHeight(52),
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? Colors.white : null,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? p.accent : p.track,
         ),
       ),
     );
@@ -65,8 +146,7 @@ class MyApp extends StatelessWidget {
       routerConfig: router,
       title: 'Offer',
       debugShowCheckedModeBanner: false,
-      theme: theme(Brightness.light),
-      darkTheme: theme(Brightness.dark),
+      theme: themeData,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('zh', 'CN')],
     );
@@ -82,6 +162,7 @@ class Home extends ConsumerStatefulWidget {
 class _HomeState extends ConsumerState<Home> {
   int tab = 0, prevTab = 0;
   String batch = batches.first, stage = '全部', city = '城市', kind = '类型';
+  String boardType = '全部类型';
   final searches = [TextEditingController(), TextEditingController()];
   final closed = <String>{};
   bool recommended = true;
@@ -97,6 +178,7 @@ class _HomeState extends ConsumerState<Home> {
       batchNames(ref.read(settings))
           .where((n) => !(ref.read(settings)['past'] ?? []).contains(n))
           .toList();
+
   void bookmark(Job j) {
     setState(() {
       if (!saved.remove(j)) saved.add(j);
@@ -106,7 +188,8 @@ class _HomeState extends ConsumerState<Home> {
 
   Widget favoriteButton(Job j) => StatefulBuilder(
     builder: (c, refresh) {
-      final active = saved.contains(j);
+      final p = paletteOf(c);
+      final isSaved = saved.contains(j);
       return PressScale(
         scale: 0.85,
         haptic: true,
@@ -121,15 +204,16 @@ class _HomeState extends ConsumerState<Home> {
             transitionBuilder: (child, anim) =>
                 ScaleTransition(scale: anim, child: child),
             child: Icon(
-              active ? Icons.bookmark : Icons.bookmark_border,
-              key: ValueKey(active),
-              color: active ? green : null,
+              isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+              key: ValueKey(isSaved),
+              color: isSaved ? p.accent : p.textSecondary,
             ),
           ),
         ),
       );
     },
   );
+
   Future<void> showJob(Job j) async {
     final target = await pushPage<String>(
       context,
@@ -139,6 +223,7 @@ class _HomeState extends ConsumerState<Home> {
   }
 
   String jobKey(Job j) => [j.$1, j.$2, j.$3, j.$4].join('|');
+
   @override
   void initState() {
     super.initState();
@@ -172,7 +257,13 @@ class _HomeState extends ConsumerState<Home> {
     });
   }
 
-  Future<void> edit({Application? old, Job? job, String? target}) async {
+  Future<void> edit({
+    Application? old,
+    Job? job,
+    String? target,
+    String? presetCompany,
+    String? presetLink,
+  }) async {
     if (job != null && old == null) {
       final pending = ref
           .read(board)
@@ -202,6 +293,8 @@ class _HomeState extends ConsumerState<Home> {
           old: old,
           job: job,
           target: target,
+          presetCompany: presetCompany,
+          presetLink: presetLink,
           batch: batch == '全部批次' ? active.first : batch,
         ),
         type: SharedAxisTransitionType.scaled,
@@ -234,179 +327,205 @@ class _HomeState extends ConsumerState<Home> {
   Widget batchButton() => pill(batch, () async {
     final b = await choose(context, '求职批次', ['全部批次', ...active], batch);
     if (mounted && b != null) setState(() => batch = b);
-  }, icon: Icons.expand_more);
-  Widget search(int i) => Glass(
-    TextField(
-      controller: searches[i],
-      onChanged: (_) => setState(() {
-        if (i == 0) {
-          stage = '全部';
-          closed.clear();
-        }
-      }),
-      decoration: InputDecoration(
-        hintText: '搜索公司或岗位',
-        hintStyle: TextStyle(color: dark(context) ? Colors.white54 : muted),
-        prefixIcon: Icon(
-          Icons.search,
-          color: dark(context) ? Colors.white60 : muted,
+  }, icon: Icons.expand_more_rounded);
+
+  Widget search(int i) {
+    final p = paletteOf(context);
+    return Glass(
+      TextField(
+        controller: searches[i],
+        style: TextStyle(color: p.textPrimary, fontSize: 15),
+        onChanged: (_) => setState(() {
+          if (i == 0) {
+            stage = '全部';
+            closed.clear();
+          }
+        }),
+        decoration: InputDecoration(
+          hintText: i == 0 ? '搜索公司或岗位' : '搜索岗位、公司或方向',
+          hintStyle: TextStyle(color: p.textTertiary),
+          prefixIcon: Icon(Icons.search_rounded, color: p.textSecondary),
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(vertical: 13),
+          suffixIcon: searches[i].text.isEmpty
+              ? (i == 0
+                    ? IconButton(
+                        tooltip: '筛选阶段',
+                        icon: Icon(
+                          Icons.tune_rounded,
+                          color: stage != '全部' ? p.accent : p.textSecondary,
+                        ),
+                        onPressed: () async {
+                          Haptics.tick();
+                          final choice = await choose(context, '筛选阶段', [
+                            '全部',
+                            ...groups,
+                          ], stage);
+                          if (choice != null && mounted) {
+                            setState(() {
+                              stage = choice;
+                              closed.remove(choice);
+                            });
+                          }
+                        },
+                      )
+                    : null)
+              : IconButton(
+                  icon: Icon(Icons.clear, color: p.textSecondary),
+                  onPressed: () {
+                    Haptics.tick();
+                    setState(searches[i].clear);
+                  },
+                ),
         ),
-        border: InputBorder.none,
-        contentPadding: const EdgeInsets.symmetric(vertical: 14),
-        suffixIcon: searches[i].text.isEmpty
-            ? (i == 0
-                  ? IconButton(
-                      tooltip: '筛选阶段',
-                      icon: Icon(
-                        Icons.tune,
-                        color: dark(context) ? Colors.white60 : muted,
-                      ),
-                      onPressed: () async {
-                        Haptics.tick();
-                        final choice = await choose(context, '筛选阶段', [
-                          '全部',
-                          ...groups,
-                        ], stage);
-                        if (choice != null && mounted) {
-                          setState(() {
-                            stage = choice;
-                            closed.remove(choice);
-                          });
-                        }
-                      },
-                    )
-                  : null)
-            : IconButton(
-                icon: const Icon(Icons.clear),
-                onPressed: () {
-                  Haptics.tick();
-                  setState(searches[i].clear);
-                },
-              ),
       ),
-    ),
-    radius: 30,
-  );
+      radius: 30,
+    );
+  }
+
   Widget strip(List<Widget> children) => Padding(
-    padding: const EdgeInsets.only(top: 14),
+    padding: const EdgeInsets.only(top: 12),
     child: SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(spacing: 8, children: children),
     ),
   );
+
+  Future<void> openTimeline(Application a) async {
+    final result = await Navigator.push<(String, Application)>(
+      context,
+      sharedAxisRoute<(String, Application)>(Timeline(a)),
+    );
+    if (!mounted || result == null) return;
+    final (action, target) = result;
+    if (action == 'edit') {
+      edit(old: target);
+    } else if (action == 'archived') {
+      notice(
+        context,
+        '已归档「${target.company}」',
+        actionLabel: '撤销',
+        onAction: () {
+          final current = ref
+              .read(board)
+              .where((e) => e == target)
+              .firstOrNull;
+          if (current != null) {
+            ref.read(board.notifier).save(current.toggleArchive(), current);
+          }
+        },
+      );
+    } else if (action == 'trashed') {
+      notice(
+        context,
+        '已移入回收站，30 天内可恢复',
+        actionLabel: '撤销',
+        onAction: () {
+          final current = ref
+              .read(board)
+              .where((e) => e == target)
+              .firstOrNull;
+          if (current != null) {
+            ref.read(board.notifier).save(current.recycle(), current);
+          }
+        },
+      );
+    }
+  }
+
   Widget record(Application a, {bool manage = false}) {
-    final isDark = dark(context);
-    final customColor = a.events.first['color'] == null
-        ? null
-        : Color(
-            palette[(int.tryParse(a.events.first['color']!) ?? 0) %
-                palette.length],
-          );
-    final accent = customColor ?? stageColor(a.stage);
-    final highlightStage =
-        a.stage.startsWith('面试') || a.stage.startsWith('Offer');
+    final p = paletteOf(context);
+    final rawColorIndex = int.tryParse(a.events.first['color'] ?? '');
+    final badgeColor = rawColorIndex != null
+        ? statusColorFromIndex(p, rawColorIndex, a.stage)
+        : stageColorOf(p, a.stage);
+    final wait = a.waitingDays;
+    final staleWait = wait != null && wait >= 7;
+    final timeLabel = a.isUpcomingInterview && a.scheduledAt != null
+        ? formatRelativeTime(a.scheduledAt!)
+        : (staleWait ? '等待 $wait 天' : a.time);
+    final meta = [
+      a.role,
+      a.city,
+    ].where((s) => s.isNotEmpty).join(' · ');
+
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 6),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       leading: Logo(a.company),
-      title: Text(
-        a.company,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 16.5,
-          fontWeight: FontWeight.w700,
-          color: isDark ? Colors.white : headingInk,
-        ),
-      ),
-      subtitle: Padding(
-        padding: const EdgeInsets.only(top: 2),
-        child: Text(
-          [a.role, a.city].where((s) => s.isNotEmpty).join(' · '),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 13,
-            color: isDark ? Colors.white60 : muted,
+      title: Row(
+        children: [
+          Flexible(
+            child: Text(
+              a.company,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 15.5,
+                fontWeight: FontWeight.w700,
+                color: p.textPrimary,
+              ),
+            ),
           ),
-        ),
+          if (!manage && a.jobType.isNotEmpty) ...[
+            const SizedBox(width: 6),
+            MiniTag(a.jobType),
+          ],
+        ],
       ),
+      subtitle: meta.isEmpty
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                meta,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12.5, color: p.textSecondary),
+              ),
+            ),
       trailing: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * .32,
+          maxWidth: MediaQuery.sizeOf(context).width * 0.34,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            highlightStage
-                ? Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: isDark ? 0.20 : 0.09),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: accent.withValues(alpha: isDark ? 0.30 : 0.16),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Text(
-                      a.status,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                        color: customColor ??
-                            (isDark ? const Color(0xff93c5fd) : accent),
-                      ),
-                    ),
-                  )
-                : Text(
-                    a.status,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13.5,
-                      color: customColor ?? (isDark ? Colors.white70 : muted),
-                    ),
-                  ),
+            StatusBadge(a.status, color: badgeColor),
             if (!manage)
               Padding(
-                padding: const EdgeInsets.only(top: 3),
+                padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  a.time,
+                  timeLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12,
-                    color: isDark
-                        ? Colors.white54
-                        : const Color(0xff94a3b8),
+                    fontSize: 11.5,
+                    fontWeight: (staleWait || a.isUpcomingInterview)
+                        ? FontWeight.w600
+                        : FontWeight.w400,
+                    color: a.isUpcomingInterview
+                        ? p.accent
+                        : (staleWait ? p.warning : p.textTertiary),
                   ),
                 ),
               ),
           ],
         ),
       ),
-      onTap: () async {
+      onTap: () {
         Haptics.tick();
         if (manage) {
           edit(old: a);
           return;
         }
-        final update = await Navigator.push<bool>(
-          context,
-          sharedAxisRoute<bool>(Timeline(a)),
-        );
-        if (mounted && update == true) edit(old: a);
+        openTimeline(a);
       },
     );
   }
+
   final dragging = ValueNotifier(false);
+
   Widget dragCard(Application a) => LongPressDraggable<Application>(
     data: a,
     onDragStarted: () {
@@ -419,18 +538,33 @@ class _HomeState extends ConsumerState<Home> {
       child:
           Glass(
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 spacing: 10,
                 children: [
-                  Logo(a.company),
-                  Text(
-                    a.company,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  Logo(a.company, size: 36),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        a.company,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: paletteOf(context).textPrimary,
+                        ),
+                      ),
+                      if (a.role.isNotEmpty)
+                        Text(
+                          a.role,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: paletteOf(context).textSecondary,
+                          ),
+                        ),
+                    ],
                   ),
                 ],
               ),
@@ -438,7 +572,7 @@ class _HomeState extends ConsumerState<Home> {
             blur: true,
           ).animate().scale(
             begin: const Offset(0.95, 0.95),
-            end: const Offset(1.04, 1.04),
+            end: const Offset(1.03, 1.03),
             duration: 180.ms,
             curve: Curves.easeOutBack,
           ),
@@ -446,12 +580,150 @@ class _HomeState extends ConsumerState<Home> {
     childWhenDragging: Opacity(opacity: 0.35, child: record(a)),
     child: record(a),
   );
+
+  Widget? focusBanner(List<Application> all) {
+    final p = paletteOf(context);
+    final upcoming = all.where((a) => a.isUpcomingInterview).toList()
+      ..sort((a, b) => a.scheduledAt!.compareTo(b.scheduledAt!));
+    if (upcoming.isNotEmpty) {
+      final next = upcoming.first;
+      final rel = formatRelativeTime(next.scheduledAt!);
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: PressScale(
+          scale: 0.98,
+          haptic: true,
+          child: Glass(
+            InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => openTimeline(next),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: p.accent,
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: Icon(
+                        Icons.event_available_rounded,
+                        color: p.primaryFg,
+                        size: 19,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '下一场安排 · $rel',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: p.accentInk,
+                            ),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            '${next.company}${next.role.isEmpty ? '' : ' · ${next.role}'} · ${next.status}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: p.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: p.accentInk.withValues(alpha: 0.7),
+                      size: 20,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            color: p.accentSoft,
+            radius: 18,
+          ),
+        ),
+      );
+    }
+
+    final stale = all.where((a) => (a.waitingDays ?? 0) >= 7).toList();
+    if (stale.isNotEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: PressScale(
+          scale: 0.98,
+          haptic: true,
+          child: Glass(
+            InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => openTimeline(stale.first),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 11,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.schedule_rounded,
+                      color: p.warning,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        '${stale.length} 条投递已等待 ≥ 7 天，点此跟进',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: p.warning,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: p.warning,
+                      size: 18,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            color: p.warningSoft,
+            radius: 18,
+          ),
+        ),
+      );
+    }
+    return null;
+  }
+
   Widget overview(List<Application> all) {
+    final p = paletteOf(context);
     final q = searches.first.text.toLowerCase().trim();
     final byStage = <String, List<Application>>{};
     final companies = <String>{};
     var total = 0;
     for (final a in all) {
+      if (boardType != '全部类型' && a.jobType != boardType) continue;
       if (q.isNotEmpty && !(a.company + a.role).toLowerCase().contains(q)) {
         continue;
       }
@@ -463,14 +735,20 @@ class _HomeState extends ConsumerState<Home> {
     final order = [
       '全部',
       ...(ref.read(settings)['groups'] == null
-          ? <String>['面试中', '已投递', 'Offer', '待投递', '笔试', '已结束']
+          ? <String>['面试中', '笔试', 'Offer', '已投递', '待投递', '已结束']
           : groups),
     ];
+    final availableTypes = all
+        .map((a) => a.jobType)
+        .where((t) => t.isNotEmpty)
+        .toSet();
+    final focus = q.isEmpty && stage == '全部' ? focusBanner(all) : null;
+
     return CustomScrollView(
       key: const PageStorageKey('board'),
       slivers: [
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 112),
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 128),
           sliver: SliverMainAxisGroup(
             slivers: [
               SliverList.list(
@@ -481,20 +759,35 @@ class _HomeState extends ConsumerState<Home> {
                     action: batchButton(),
                   ),
                   search(0),
+                  ?focus,
                   strip([
-                    for (final s in {
-                      '全部',
-                      '面试中',
-                      '已投递',
-                      ['全部', '面试中', '已投递'].contains(stage) ? 'Offer' : stage,
-                    })
+                    for (final s in order)
+                      if (s == '全部' || count(s) > 0 || s == stage)
+                        pill(
+                          '$s ${count(s)}',
+                          () => setState(() {
+                            stage = s;
+                            closed.remove(s);
+                          }),
+                          selected: s == stage,
+                          dotColor: s == '全部' ? null : stageColorOf(p, s),
+                        ),
+                    if (availableTypes.length > 1 || boardType != '全部类型')
                       pill(
-                        '$s ${count(s)}',
-                        () => setState(() {
-                          stage = s;
-                          closed.remove(s);
-                        }),
-                        selected: s == stage,
+                        boardType,
+                        () async {
+                          final picked = await choose(
+                            context,
+                            '按招聘类型筛选',
+                            ['全部类型', '校招', '实习', '社招'],
+                            boardType,
+                          );
+                          if (mounted && picked != null) {
+                            setState(() => boardType = picked);
+                          }
+                        },
+                        selected: boardType != '全部类型',
+                        icon: Icons.expand_more_rounded,
                       ),
                   ]),
                 ],
@@ -518,34 +811,51 @@ class _HomeState extends ConsumerState<Home> {
               if (count(stage) == 0)
                 SliverList.list(
                   children: [
-                    heroArt(Icons.inbox_outlined),
+                    heroArt(
+                      q.isEmpty
+                          ? Icons.rocket_launch_outlined
+                          : Icons.search_off_rounded,
+                    ),
                     Center(
                       child: Text(
                         q.isEmpty ? '还没有投递记录' : '没有匹配的岗位',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 21,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 20,
+                          color: p.textPrimary,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 24),
-                    FilledButton(
+                    const SizedBox(height: 6),
+                    Center(
+                      child: Text(
+                        q.isEmpty
+                            ? '记下第一条投递，轻松跟进每一轮面试'
+                            : '试试清空搜索词或切换求职批次',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          color: p.textSecondary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    FilledButton.icon(
+                      icon: const Icon(Icons.add_rounded, size: 20),
                       onPressed: () {
                         Haptics.tap();
                         edit();
                       },
-                      child: const Text('新增投递'),
+                      label: const Text('新增投递'),
                     ),
-                    gap,
-                    Glass(
-                      TextButton(
-                        onPressed: () {
-                          Haptics.tick();
-                          selectTab(1);
-                        },
-                        child: const Text('去发现岗位'),
-                      ),
-                      radius: 36,
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.explore_outlined, size: 19),
+                      onPressed: () {
+                        Haptics.tick();
+                        selectTab(1);
+                      },
+                      label: const Text('去发现岗位'),
                     ),
                   ],
                 ),
@@ -585,10 +895,7 @@ class _HomeState extends ConsumerState<Home> {
                     endIndent: 16,
                     height: 1,
                     thickness: 0.7,
-                    color: (dark(context)
-                            ? Colors.white
-                            : const Color(0xff0f172a))
-                        .withValues(alpha: dark(context) ? 0.08 : 0.06),
+                    color: paletteOf(context).divider,
                   ),
                 dragCard(rows[index]),
               ],
@@ -600,6 +907,7 @@ class _HomeState extends ConsumerState<Home> {
   }
 
   Widget discovery() {
+    final p = paletteOf(context);
     final q = searches[1].text.trim().toLowerCase();
     final Map prefs =
         ref.read(settings)['prefs'] ??
@@ -619,7 +927,7 @@ class _HomeState extends ConsumerState<Home> {
     }
     return ListView(
       key: const PageStorageKey('discover'),
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 110),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 118),
       children: [
         heading(
           '发现岗位',
@@ -627,22 +935,18 @@ class _HomeState extends ConsumerState<Home> {
           action: pill('求职偏好', () async {
             final done = await pushPage<bool>(context, const PreferencesPage());
             if (mounted && done == true) setState(() => recommended = true);
-          }, icon: Icons.tune),
+          }, icon: Icons.tune_rounded),
         ),
         search(1),
         strip([
           pill(
             '推荐',
-            () => setState(() {
-              recommended = true;
-            }),
+            () => setState(() => recommended = true),
             selected: recommended,
           ),
           pill(
             '全部',
-            () => setState(() {
-              recommended = false;
-            }),
+            () => setState(() => recommended = false),
             selected: !recommended,
           ),
           pill(city, () async {
@@ -651,7 +955,7 @@ class _HomeState extends ConsumerState<Home> {
               ...jobs.map((j) => j.$3).toSet(),
             ], city);
             if (mounted && s != null) setState(() => city = s);
-          }, icon: Icons.expand_more),
+          }, icon: Icons.expand_more_rounded),
           pill(kind, () async {
             final s = await choose(context, '招聘类型', [
               '类型',
@@ -660,46 +964,193 @@ class _HomeState extends ConsumerState<Home> {
               '实习',
             ], kind);
             if (mounted && s != null) setState(() => kind = s);
-          }, icon: Icons.expand_more),
-          pill('收藏', () async {
-            final result = await pushPage<(Job, String)>(
-              context,
-              Favorites(saved, bookmark),
-            );
-            if (mounted && result != null) {
-              edit(job: result.$1, target: result.$2);
-            }
-          }),
+          }, icon: Icons.expand_more_rounded),
+          pill(
+            saved.isEmpty ? '收藏' : '收藏 ${saved.length}',
+            () async {
+              final result = await pushPage<(Job, String)>(
+                context,
+                Favorites(saved, bookmark),
+              );
+              if (mounted && result != null) {
+                edit(job: result.$1, target: result.$2);
+              }
+            },
+          ),
         ]),
         section(recommended ? '为你推荐' : '全部岗位'),
-        group([
-          if (list.isEmpty)
-            ListTile(title: Text(jobs.isEmpty ? '暂无岗位' : '没有匹配的岗位')),
-          for (final j in list)
-            ListTile(
-              leading: Logo(j.$1),
-              title: Text(
-                j.$2,
-                style: const TextStyle(fontWeight: FontWeight.w700),
+        if (list.isEmpty)
+          Glass(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
+              child: Column(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: p.accentSoft,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      Icons.travel_explore_rounded,
+                      color: p.accent,
+                      size: 26,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    jobs.isEmpty ? '暂无岗位' : '没有匹配的岗位',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: p.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    jobs.isEmpty
+                        ? '可先通过下方官方招聘通道投递，并一键记录到看板'
+                        : '试试放宽筛选条件或切换到「全部」',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: p.textSecondary),
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      pill(
+                        '手动新增投递',
+                        () => edit(),
+                        selected: true,
+                        icon: Icons.add_rounded,
+                      ),
+                      pill(
+                        '设置求职偏好',
+                        () => pushPage(context, const PreferencesPage()),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              subtitle: Text('${j.$1} · ${j.$3} · ${j.$4}'),
-              trailing: favoriteButton(j),
-              onTap: () => showJob(j),
             ),
-        ]),
+          )
+        else
+          group([
+            for (final j in list)
+              ListTile(
+                leading: Logo(j.$1),
+                title: Text(
+                  j.$2,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: p.textPrimary,
+                  ),
+                ),
+                subtitle: Text(
+                  '${j.$1} · ${j.$3} · ${j.$4}',
+                  style: TextStyle(color: p.textSecondary, fontSize: 13),
+                ),
+                trailing: favoriteButton(j),
+                onTap: () => showJob(j),
+              ),
+          ]),
         if (q.isEmpty) ...[
-          section('招聘公告'),
+          section(
+            '官方招聘直达',
+            dotColor: p.stageApplied,
+            trailing: MiniTag('官网为准'),
+          ),
+          group([
+            for (final entry in sources.entries)
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 4,
+                ),
+                leading: Logo(entry.key),
+                title: Text(
+                  entry.key,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15.5,
+                    color: p.textPrimary,
+                  ),
+                ),
+                subtitle: Text(
+                  entry.value.replaceFirst('https://', ''),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: p.textTertiary),
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    pill(
+                      '记录',
+                      () => edit(
+                        presetCompany: entry.key,
+                        presetLink: entry.value,
+                      ),
+                      selected: true,
+                    ),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      tooltip: '打开官网',
+                      icon: Icon(
+                        Icons.open_in_new_rounded,
+                        size: 19,
+                        color: p.textSecondary,
+                      ),
+                      onPressed: () {
+                        Haptics.tick();
+                        openSite(context, entry.value);
+                      },
+                    ),
+                  ],
+                ),
+                onTap: () {
+                  Haptics.tick();
+                  openSite(context, entry.value);
+                },
+              ),
+          ]),
+          section('招聘公告', dotColor: p.stageWritten),
           group([
             if (news.isEmpty)
               ListTile(
-                title: const Text('暂无招聘公告'),
-                trailing: const Icon(Icons.chevron_right),
+                leading: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: p.track,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    Icons.campaign_outlined,
+                    size: 18,
+                    color: p.textSecondary,
+                  ),
+                ),
+                title: Text(
+                  '暂无招聘公告',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: p.textSecondary,
+                  ),
+                ),
+                trailing: Icon(
+                  Icons.chevron_right_rounded,
+                  color: p.textTertiary,
+                ),
                 onTap: () => pushPage(context, const NewsPage()),
               ),
             for (final n in news)
               ListTile(
                 title: Text(n.$2),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => pushPage(context, const NewsPage()),
               ),
           ]),
@@ -708,151 +1159,288 @@ class _HomeState extends ConsumerState<Home> {
     );
   }
 
-  Widget management(List<Application> list) => ListView(
-    key: const PageStorageKey('manage'),
-    padding: const EdgeInsets.fromLTRB(12, 0, 12, 112),
-    children: [
-      heading('投递管理', subtitle: '维护投递与面试进度', action: batchButton()),
-      Row(
-        spacing: 10,
-        children: [
-          for (final add in [true, false])
-            Expanded(
-              child: PressScale(
-                scale: 0.96,
-                haptic: true,
-                child: Glass(
-                  InkWell(
-                    onTap: () async {
-                      if (add || list.isEmpty) {
-                        edit();
-                        return;
-                      }
-                      final a = await showModalBottomSheet<Application>(
-                        context: context,
-                        showDragHandle: true,
-                        builder: (c) => SafeArea(
-                          child: ListView.builder(
-                            shrinkWrap: true,
-                            itemCount: list.length,
-                            itemBuilder: (context, index) {
-                              final a = list[index];
-                              return ListTile(
-                                leading: Logo(a.company),
-                                title: Text(a.company),
-                                subtitle: Text(a.role),
-                                onTap: () => Navigator.pop(c, a),
-                              );
-                            },
-                          ),
-                        ),
-                      );
-                      if (a != null && mounted) edit(old: a);
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 23),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        spacing: 9,
-                        children: [
-                          Icon(
-                            add ? Icons.add_circle_outline : Icons.history,
-                            color: green,
-                            size: 31,
-                          ),
-                          Text(
-                            add ? '新增投递' : '更新进度',
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
+  Widget management(List<Application> list) {
+    final p = paletteOf(context);
+    final allRows = ref.watch(board);
+    final archivedCount = allRows.where((a) => a.visible && a.archived).length;
+    final trashCount = allRows.where((a) => !a.visible && a.remaining > 0).length;
+    final interviewCount = list.where((a) => a.stage == '面试中').length;
+    final offerCount = list.where((a) => a.stage == 'Offer').length;
+    final appliedCount = list.where((a) => a.stage != '待投递').length;
+    final currentTheme = AppThemeMode.fromKey(
+      ref.watch(settings)['theme'] as String?,
+    );
+
+    Widget quickStat(String label, int val, Color color) => Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () {
+          Haptics.tick();
+          pushPage(context, Stats(batch));
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            children: [
+              Text(
+                '$val',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                  height: 1.1,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: p.textSecondary,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    return ListView(
+      key: const PageStorageKey('manage'),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 118),
+      children: [
+        heading('投递管理', subtitle: '维护投递与面试进度', action: batchButton()),
+        Glass(
+          Row(
+            children: [
+              quickStat('已投递', appliedCount, p.stageApplied),
+              quickStat('面试中', interviewCount, p.stageInterview),
+              quickStat('Offer', offerCount, p.stageOffer),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          spacing: 10,
+          children: [
+            for (final add in [true, false])
+              Expanded(
+                child: PressScale(
+                  scale: 0.96,
+                  haptic: true,
+                  child: Glass(
+                    InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () async {
+                        if (add || list.isEmpty) {
+                          edit();
+                          return;
+                        }
+                        final a = await showModalBottomSheet<Application>(
+                          context: context,
+                          showDragHandle: true,
+                          builder: (c) => SafeArea(
+                            child: ListView.builder(
+                              shrinkWrap: true,
+                              itemCount: list.length,
+                              itemBuilder: (context, index) {
+                                final a = list[index];
+                                return ListTile(
+                                  leading: Logo(a.company),
+                                  title: Text(
+                                    a.company,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  subtitle: Text(a.role),
+                                  trailing: StatusBadge(
+                                    a.status,
+                                    color: stageColorOf(p, a.stage),
+                                  ),
+                                  onTap: () => Navigator.pop(c, a),
+                                );
+                              },
                             ),
                           ),
-                        ],
+                        );
+                        if (a != null && mounted) edit(old: a);
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 18),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          spacing: 8,
+                          children: [
+                            Icon(
+                              add
+                                  ? Icons.add_circle_rounded
+                                  : Icons.update_rounded,
+                              color: add ? p.primaryFg : p.accent,
+                              size: 23,
+                            ),
+                            Text(
+                              add ? '新增投递' : '更新进度',
+                              style: TextStyle(
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w700,
+                                color: add ? p.primaryFg : p.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
+                    color: add ? p.primaryBg : null,
                   ),
                 ),
               ),
+          ],
+        ),
+        section('最近更新', dotColor: p.stageInterview),
+        group([
+          if (list.isEmpty)
+            ListTile(
+              title: Text(
+                '暂无记录',
+                style: TextStyle(color: p.textSecondary),
+              ),
             ),
-        ],
-      ),
-      section('最近更新'),
-      group([
-        if (list.isEmpty) const ListTile(title: Text('暂无记录')),
-        for (final a in list.take(3)) record(a, manage: true),
-      ]),
-      section('管理工具'),
-      group([
-        setting(Icons.layers_outlined, '求职批次', '', () async {
-          final chosen = await pushPage<String>(context, BatchesPage(batch));
-          if (!mounted) return;
-          final next =
-              chosen ??
-              (active.contains(batch) || batch == '全部批次'
-                  ? batch
-                  : active.first);
-          setState(() => batch = next);
-          ref.read(settings.notifier).put('current', next);
-        }),
-        setting(
-          Icons.view_kanban_outlined,
-          '看板与状态',
-          '',
-          () => pushPage(context, const BoardSettings()),
-        ),
-        setting(
-          Icons.swap_vert,
-          '数据导入与导出',
-          '',
-          () => pushPage(context, const TransferPage()),
-        ),
-        setting(
-          Icons.archive_outlined,
-          '已归档投递',
-          '',
-          () => pushPage(context, const ArchivePage()),
-        ),
-        setting(
-          Icons.bar_chart,
-          '求职统计',
-          '',
-          () => pushPage(context, Stats(batch)),
-        ),
-        setting(
-          Icons.delete_outline,
-          '回收站',
-          '',
-          () => pushPage(context, const ArchivePage(trash: true)),
-        ),
-        SwitchListTile.adaptive(
-          secondary: const Icon(Icons.vibration, color: green),
-          title: const Text(
-            '触觉震动',
-            style: TextStyle(fontWeight: FontWeight.w600),
+          for (final a in list.take(3)) record(a, manage: true),
+        ]),
+        section('求职配置', dotColor: p.accent),
+        group([
+          setting(Icons.layers_outlined, '求职批次', batch, () async {
+            final chosen = await pushPage<String>(context, BatchesPage(batch));
+            if (!mounted) return;
+            final next =
+                chosen ??
+                (active.contains(batch) || batch == '全部批次'
+                    ? batch
+                    : active.first);
+            setState(() => batch = next);
+            ref.read(settings.notifier).put('current', next);
+          }),
+          setting(
+            Icons.view_kanban_outlined,
+            '看板与状态',
+            '${groups.length} 列',
+            () => pushPage(context, const BoardSettings()),
           ),
-          value: ref.watch(settings)['haptics'] != false,
-          onChanged: (v) {
-            Haptics.enabled = v;
-            ref.read(settings.notifier).put('haptics', v);
-            if (v) Haptics.success();
-          },
+        ]),
+        section('数据与回顾', dotColor: p.stageApplied),
+        group([
+          setting(
+            Icons.bar_chart_rounded,
+            '求职统计',
+            '',
+            () => pushPage(context, Stats(batch)),
+          ),
+          setting(
+            Icons.swap_vert_rounded,
+            '数据导入与导出',
+            'JSON / CSV',
+            () => pushPage(context, const TransferPage()),
+          ),
+          setting(
+            Icons.archive_outlined,
+            '已归档投递',
+            archivedCount > 0 ? '$archivedCount' : '',
+            () => pushPage(context, const ArchivePage()),
+          ),
+          setting(
+            Icons.delete_outline_rounded,
+            '回收站',
+            trashCount > 0 ? '$trashCount' : '',
+            () => pushPage(context, const ArchivePage(trash: true)),
+          ),
+        ]),
+        section('偏好与帮助', dotColor: p.stageWritten),
+        group([
+          setting(
+            Icons.palette_outlined,
+            '外观主题',
+            currentTheme.label,
+            () async {
+              final chosen = await pickThemeMode(context, currentTheme);
+              if (chosen != null && mounted) {
+                Haptics.success();
+                ref.read(settings.notifier).put('theme', chosen.key);
+              }
+            },
+          ),
+          SwitchListTile.adaptive(
+            secondary: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: p.accentSoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(Icons.vibration_rounded, color: p.accent, size: 18),
+            ),
+            title: Text(
+              '触觉震动',
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 15,
+                color: p.textPrimary,
+              ),
+            ),
+            value: ref.watch(settings)['haptics'] != false,
+            onChanged: (v) {
+              Haptics.enabled = v;
+              ref.read(settings.notifier).put('haptics', v);
+              if (v) Haptics.success();
+            },
+          ),
+          setting(
+            Icons.waving_hand_outlined,
+            '使用引导',
+            '',
+            () => setState(() => welcome = true),
+          ),
+        ]),
+        Padding(
+          padding: const EdgeInsets.only(top: 18, bottom: 8),
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: p.track,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 6,
+                children: [
+                  Icon(
+                    Icons.verified_user_outlined,
+                    size: 14,
+                    color: p.textSecondary,
+                  ),
+                  Text(
+                    '本地存储 · 无需注册 · 无广告',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: p.textSecondary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-        setting(
-          Icons.waving_hand_outlined,
-          '使用引导',
-          '',
-          () => setState(() => welcome = true),
-        ),
-      ]),
-      const Padding(
-        padding: EdgeInsets.all(16),
-        child: Text('投递更改仅保存在本机', textAlign: TextAlign.center),
-      ),
-    ],
-  );
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final opts = ref.watch(settings);
+    final p = paletteOf(context);
     Haptics.enabled = opts['haptics'] != false;
     if (welcome) {
       return Welcome(
@@ -874,6 +1462,11 @@ class _HomeState extends ConsumerState<Home> {
                     (batch == '全部批次' || a.batch == batch),
               )
               .toList();
+    final showQuickAdd =
+        tab == 0 &&
+        list.isNotEmpty &&
+        MediaQuery.viewInsetsOf(context).bottom == 0;
+
     return Surface(
       Stack(
         children: [
@@ -913,12 +1506,12 @@ class _HomeState extends ConsumerState<Home> {
                   maxBlastForce: 22,
                   minBlastForce: 8,
                   gravity: 0.35,
-                  colors: const [
-                    mint,
-                    green,
-                    Color(0xffffba73),
-                    Color(0xff58b9ec),
-                    Color(0xffed93bc),
+                  colors: [
+                    p.stageOffer,
+                    p.accent,
+                    p.stagePending,
+                    p.stageApplied,
+                    p.stageWritten,
                   ],
                 ),
               ),
@@ -940,9 +1533,9 @@ class _HomeState extends ConsumerState<Home> {
                                 mainAxisSize: MainAxisSize.min,
                                 spacing: 8,
                                 children: [
-                                  const Icon(
-                                    Icons.workspace_premium,
-                                    color: ink,
+                                  Icon(
+                                    Icons.workspace_premium_rounded,
+                                    color: p.stageOffer,
                                     size: 20,
                                   ),
                                   Flexible(
@@ -950,17 +1543,17 @@ class _HomeState extends ConsumerState<Home> {
                                       celebrationText!,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: ink,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 15,
+                                      style: TextStyle(
+                                        color: p.textPrimary,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 14.5,
                                       ),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            color: mint.withValues(alpha: 0.94),
+                            color: p.stageOfferSoft.withValues(alpha: 0.96),
                             blur: true,
                             radius: 30,
                           )
@@ -981,7 +1574,7 @@ class _HomeState extends ConsumerState<Home> {
               left: 0,
               right: 0,
               bottom: 0,
-              height: 96,
+              height: 98,
               child: IgnorePointer(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
@@ -989,16 +1582,54 @@ class _HomeState extends ConsumerState<Home> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        (dark(context) ? const Color(0xff0b0d14) : Colors.white)
-                            .withValues(alpha: 0),
-                        (dark(context) ? const Color(0xff0b0d14) : Colors.white)
-                            .withValues(alpha: 0.88),
+                        p.bg.withValues(alpha: 0),
+                        p.bg.withValues(alpha: 0.92),
                       ],
                     ),
                   ),
                 ),
               ),
             ),
+            if (showQuickAdd)
+              Positioned(
+                right: 16,
+                bottom: 86,
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: dragging,
+                  builder: (context, isDragging, child) => AnimatedScale(
+                    scale: isDragging ? 0 : 1,
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    child: child,
+                  ),
+                  child: PressScale(
+                    scale: 0.92,
+                    haptic: true,
+                    child: Tooltip(
+                      message: '新增投递',
+                      child: Material(
+                        color: p.primaryBg,
+                        elevation: 4,
+                        shadowColor: p.accent.withValues(alpha: 0.4),
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => edit(),
+                          child: SizedBox(
+                            width: 52,
+                            height: 52,
+                            child: Icon(
+                              Icons.add_rounded,
+                              color: p.primaryFg,
+                              size: 28,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             Positioned(
               bottom: 14,
               left: 12,
@@ -1019,59 +1650,81 @@ class _HomeState extends ConsumerState<Home> {
                   child: isDragging
                       ? Glass(
                           key: const ValueKey('drag-bar'),
-                          Wrap(
-                            alignment: WrapAlignment.center,
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              for (final s in groups)
-                                DragTarget<Application>(
-                                  onWillAcceptWithDetails: (_) {
-                                    Haptics.tick();
-                                    return true;
-                                  },
-                                  onAcceptWithDetails: (d) {
-                                    Haptics.impact();
-                                    edit(old: d.data, target: s);
-                                  },
-                                  builder: (c, items, _) {
-                                    final hovering = items.isNotEmpty;
-                                    return AnimatedScale(
-                                      scale: hovering ? 1.1 : 1.0,
-                                      duration: const Duration(
-                                        milliseconds: 160,
-                                      ),
-                                      curve: Curves.easeOutBack,
-                                      child: AnimatedContainer(
+                          Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                for (final s in groups)
+                                  DragTarget<Application>(
+                                    onWillAcceptWithDetails: (_) {
+                                      Haptics.tick();
+                                      return true;
+                                    },
+                                    onAcceptWithDetails: (d) {
+                                      Haptics.impact();
+                                      edit(old: d.data, target: s);
+                                    },
+                                    builder: (c, items, _) {
+                                      final hovering = items.isNotEmpty;
+                                      final cStage = stageColorOf(p, s);
+                                      return AnimatedScale(
+                                        scale: hovering ? 1.08 : 1.0,
                                         duration: const Duration(
                                           milliseconds: 160,
                                         ),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 16,
-                                          vertical: 14,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: hovering
-                                              ? mint
-                                              : Colors.transparent,
-                                          borderRadius: BorderRadius.circular(
-                                            18,
+                                        curve: Curves.easeOutBack,
+                                        child: AnimatedContainer(
+                                          duration: const Duration(
+                                            milliseconds: 160,
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                            vertical: 12,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: hovering
+                                                ? cStage.withValues(
+                                                    alpha: p.isDark ? 0.28 : 0.16,
+                                                  )
+                                                : Colors.transparent,
+                                            borderRadius: BorderRadius.circular(
+                                              16,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            spacing: 5,
+                                            children: [
+                                              Container(
+                                                width: 6,
+                                                height: 6,
+                                                decoration: BoxDecoration(
+                                                  color: cStage,
+                                                  shape: BoxShape.circle,
+                                                ),
+                                              ),
+                                              Text(
+                                                s,
+                                                style: TextStyle(
+                                                  fontWeight: hovering
+                                                      ? FontWeight.w700
+                                                      : FontWeight.w500,
+                                                  color: hovering
+                                                      ? cStage
+                                                      : p.textPrimary,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
-                                        child: Text(
-                                          s,
-                                          style: TextStyle(
-                                            fontWeight: hovering
-                                                ? FontWeight.bold
-                                                : FontWeight.w500,
-                                            color: hovering ? ink : null,
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                            ],
+                                      );
+                                    },
+                                  ),
+                              ],
+                            ),
                           ),
                           blur: true,
                         )
@@ -1079,9 +1732,9 @@ class _HomeState extends ConsumerState<Home> {
                           key: const ValueKey('nav-bar'),
                           index: tab,
                           onChanged: selectTab,
-                          accent: mint,
-                          ink: ink,
-                          activeTint: green,
+                          accent: p.accentSoft,
+                          ink: p.accentInk,
+                          activeTint: p.accent,
                           items: const [
                             LiquidTabItem(
                               label: '进度',

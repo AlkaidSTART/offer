@@ -4,6 +4,7 @@ import 'package:animations/animations.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'glass.dart';
 import 'haptics.dart';
 
 /// Tactile press-down scale feedback that does not interfere with child
@@ -213,7 +214,7 @@ class _LiquidTabBarState extends State<LiquidTabBar>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final p = paletteOf(context);
     final count = widget.items.length;
 
     return Center(
@@ -225,13 +226,13 @@ class _LiquidTabBarState extends State<LiquidTabBar>
             borderRadius: BorderRadius.circular(999),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.42 : 0.09),
+                color: p.shadow.withValues(alpha: p.isDark ? 0.42 : 0.12),
                 blurRadius: 28,
                 offset: const Offset(0, 10),
                 spreadRadius: -4,
               ),
               BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.04),
+                color: p.shadow.withValues(alpha: p.isDark ? 0.22 : 0.05),
                 blurRadius: 6,
                 offset: const Offset(0, 2),
               ),
@@ -248,20 +249,10 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: isDark
-                        ? [
-                            const Color(0xff1e2433).withValues(alpha: 0.72),
-                            const Color(0xff131722).withValues(alpha: 0.64),
-                          ]
-                        : [
-                            const Color(0xfff3f4f8).withValues(alpha: 0.86),
-                            const Color(0xffeaecef).withValues(alpha: 0.80),
-                          ],
+                    colors: [p.navTop, p.navBottom],
                   ),
                   border: Border.all(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.18)
-                        : const Color(0xff0f172a).withValues(alpha: 0.06),
+                    color: p.navBorder,
                     width: 0.9,
                   ),
                 ),
@@ -378,46 +369,27 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                         gradient: LinearGradient(
                                           begin: Alignment.topCenter,
                                           end: Alignment.bottomCenter,
-                                          colors: isDark
-                                              ? [
-                                                  Colors.white.withValues(
-                                                    alpha: 0.22,
-                                                  ),
-                                                  Colors.white.withValues(
-                                                    alpha: 0.11,
-                                                  ),
-                                                ]
-                                              : [
-                                                  Colors.white.withValues(
-                                                    alpha: 0.96,
-                                                  ),
-                                                  Colors.white.withValues(
-                                                    alpha: 0.78,
-                                                  ),
-                                                ],
+                                          colors: [
+                                            p.navIndicatorTop,
+                                            p.navIndicatorBottom,
+                                          ],
                                         ),
                                         border: Border.all(
-                                          color: isDark
-                                              ? Colors.white.withValues(
-                                                  alpha: 0.28,
-                                                )
-                                              : Colors.white.withValues(
-                                                  alpha: 0.98,
-                                                ),
+                                          color: p.navIndicatorBorder,
                                           width: 0.9,
                                         ),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: Colors.black.withValues(
-                                              alpha: isDark ? 0.30 : 0.08,
+                                            color: p.shadow.withValues(
+                                              alpha: p.isDark ? 0.34 : 0.08,
                                             ),
                                             blurRadius: 10,
                                             offset: const Offset(0, 2),
                                             spreadRadius: -2,
                                           ),
                                           BoxShadow(
-                                            color: Colors.black.withValues(
-                                              alpha: isDark ? 0.12 : 0.03,
+                                            color: p.shadow.withValues(
+                                              alpha: p.isDark ? 0.14 : 0.03,
                                             ),
                                             blurRadius: 2,
                                             offset: const Offset(0, 1),
@@ -472,16 +444,8 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                                       ),
                                                       size: 20,
                                                       color: widget.index == i
-                                                          ? (isDark
-                                                                ? const Color(
-                                                                    0xff60a5fa,
-                                                                  )
-                                                                : widget.ink)
-                                                          : (isDark
-                                                                ? Colors.white60
-                                                                : const Color(
-                                                                    0xff64748b,
-                                                                  )),
+                                                          ? p.navActiveFg
+                                                          : p.navInactiveFg,
                                                     ),
                                                   ),
                                                 ),
@@ -498,16 +462,8 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                                         ? FontWeight.w600
                                                         : FontWeight.w500,
                                                     color: widget.index == i
-                                                        ? (isDark
-                                                              ? const Color(
-                                                                  0xff60a5fa,
-                                                                )
-                                                              : widget.ink)
-                                                        : (isDark
-                                                              ? Colors.white60
-                                                              : const Color(
-                                                                  0xff64748b,
-                                                                )),
+                                                        ? p.navActiveFg
+                                                        : p.navInactiveFg,
                                                   ),
                                                   child: Text(item.label),
                                                 ),

@@ -46,11 +46,84 @@ class Application {
     archived: archived,
     deleted: deleted == null ? DateTime.now() : null,
   );
+  Application editBasics({
+    required String company,
+    required String role,
+    required String city,
+    required String batch,
+    required Map<String, String> info,
+  }) => Application(
+    company,
+    role,
+    city,
+    batch,
+    events,
+    archived: archived,
+    deleted: deleted,
+    info: info,
+  );
+  Application removeEventAt(int index) {
+    if (events.length <= 1 || index < 0 || index >= events.length) return this;
+    final next = List<Map<String, String>>.of(events)..removeAt(index);
+    return Application(
+      company,
+      role,
+      city,
+      batch,
+      next,
+      archived: archived,
+      deleted: deleted,
+      info: info,
+    );
+  }
+
   String get stage => events.first['stage']!;
   String get status => events.first['status']!;
   String get time => events.first['time']!;
-  Application update(Map<String, String> event) =>
-      Application(company, role, city, batch, [event, ...events], info: info);
+  String get jobType {
+    final t = info['type'] ?? '';
+    return t == '未设置' ? '' : t;
+  }
+
+  DateTime? get scheduledAt {
+    final raw = events.first['scheduled'];
+    return raw == null ? null : DateTime.tryParse(raw);
+  }
+
+  DateTime? get recordedAt {
+    final raw = events.first['recorded'];
+    if (raw != null) {
+      final dt = DateTime.tryParse(raw);
+      if (dt != null) return dt;
+    }
+    final date = info['date'];
+    return date == null ? null : DateTime.tryParse(date);
+  }
+
+  bool get isUpcomingInterview {
+    final dt = scheduledAt;
+    if (dt == null || stage == '已结束' || stage == 'Offer') return false;
+    return dt.isAfter(DateTime.now().subtract(const Duration(hours: 2)));
+  }
+
+  int? get waitingDays {
+    if (stage != '已投递' && !status.contains('待反馈')) return null;
+    final dt = recordedAt;
+    if (dt == null) return null;
+    final diff = DateTime.now().difference(dt).inDays;
+    return diff >= 0 ? diff : null;
+  }
+
+  Application update(Map<String, String> event) => Application(
+    company,
+    role,
+    city,
+    batch,
+    [event, ...events],
+    archived: archived,
+    deleted: deleted,
+    info: info,
+  );
   Map<String, dynamic> toJson() => {
     'company': company,
     'role': role,
@@ -79,6 +152,25 @@ Map<String, String> event(
   String time, [
   String note = '',
 ]) => {'stage': stage, 'status': status, 'time': time, 'note': note};
+
+String formatRelativeTime(DateTime target) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(target.year, target.month, target.day);
+  final diffDays = day.difference(today).inDays;
+  final hm =
+      '${target.hour.toString().padLeft(2, '0')}:${target.minute.toString().padLeft(2, '0')}';
+  if (diffDays == 0) return '今天 $hm';
+  if (diffDays == 1) return '明天 $hm';
+  if (diffDays == 2) return '后天 $hm';
+  if (diffDays == -1) return '昨天 $hm';
+  if (diffDays > 2 && diffDays <= 6) {
+    const weekdays = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+    return '${weekdays[target.weekday - 1]} $hm';
+  }
+  return '${target.month}月${target.day}日 $hm';
+}
+
 final storage = Provider<SharedPreferences?>((ref) => null);
 final board = NotifierProvider<Board, List<Application>>(Board.new);
 
@@ -117,6 +209,11 @@ class Settings extends Notifier<Map<String, dynamic>> {
     state = {...state, key: value};
     await ref.read(storage)?.setString('ui.options', jsonEncode(state));
   }
+
+  Future<void> replaceAll(Map<String, dynamic> next) async {
+    state = Map<String, dynamic>.from(next);
+    await ref.read(storage)?.setString('ui.options', jsonEncode(state));
+  }
 }
 
 List<String> groupNames(Map<String, dynamic> opts) =>
@@ -128,7 +225,7 @@ List<Map<String, dynamic>> statuses(Map<String, dynamic> opts) => [
       in opts['statuses'] ??
           [
             for (final name in ['一面', '二面', 'HR 面'])
-              {'name': name, 'group': '面试中', 'category': '面试中', 'color': 7},
+              {'name': name, 'group': '面试中', 'category': '面试中', 'color': 4},
           ])
     Map<String, dynamic>.from(s),
 ];

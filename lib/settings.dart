@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'model.dart';
 import 'glass.dart';
 import 'haptics.dart';
+import 'model.dart';
 import 'motion.dart';
 
 class BatchesPage extends ConsumerWidget {
@@ -11,6 +11,7 @@ class BatchesPage extends ConsumerWidget {
   const BatchesPage(this.current, {super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = paletteOf(context);
     final opts = ref.watch(settings),
         all = batchNames(opts),
         rows = ref.watch(board);
@@ -18,45 +19,113 @@ class BatchesPage extends ConsumerWidget {
     final store = ref.read(settings.notifier);
     return PageBody('求职批次', [
       for (final past in [false, true]) ...[
-        section(past ? '已归档' : '进行中'),
+        section(
+          past ? '已归档' : '进行中',
+          dotColor: past ? p.stageEnded : p.accent,
+        ),
         group([
           for (final name in all.where((n) => archived.contains(n) == past))
             ListTile(
-              tileColor: current == name ? mint.withValues(alpha: .32) : null,
+              tileColor: current == name
+                  ? p.accentSoft.withValues(alpha: p.isDark ? 0.55 : 0.72)
+                  : null,
               leading: Icon(
                 current == name
-                    ? Icons.check_circle
+                    ? Icons.check_circle_rounded
                     : Icons.calendar_month_outlined,
-                color: const Color(0xff499c82),
+                color: current == name ? p.accent : p.textSecondary,
               ),
               title: Text(
                 name,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: p.textPrimary,
+                ),
               ),
               subtitle: Text(
                 '${rows.where((a) => a.batch == name && a.visible).length} 条记录',
+                style: TextStyle(color: p.textSecondary, fontSize: 12.5),
               ),
               onTap: () => Navigator.pop(context, name),
-              trailing: IconButton(
-                tooltip: past ? '恢复批次' : '归档批次',
-                icon: Icon(
-                  past ? Icons.unarchive_outlined : Icons.archive_outlined,
-                ),
-                onPressed: () {
-                  if (!past &&
-                      all.where((n) => !archived.contains(n)).length == 1) {
-                    Haptics.error();
-                    notice(context, '请保留一个进行中的批次');
-                    return;
-                  }
-                  if (!archived.remove(name)) {
-                    archived.add(name);
-                    Haptics.warning();
-                  } else {
-                    Haptics.success();
-                  }
-                  store.put('past', archived);
-                },
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: '重命名批次',
+                    icon: Icon(
+                      Icons.edit_outlined,
+                      size: 19,
+                      color: p.textSecondary,
+                    ),
+                    onPressed: () async {
+                      final renamed = await input(
+                        context,
+                        '重命名批次',
+                        name,
+                        '如 2027 秋招',
+                      );
+                      if (!context.mounted ||
+                          renamed == null ||
+                          renamed.isEmpty ||
+                          renamed == name) {
+                        return;
+                      }
+                      if (all.contains(renamed) || renamed == '全部批次') {
+                        Haptics.error();
+                        notice(context, '批次名称已存在');
+                        return;
+                      }
+                      final nextBatches = [
+                        for (final b in all) b == name ? renamed : b,
+                      ];
+                      final nextArchived = [
+                        for (final b in archived) b == name ? renamed : b,
+                      ];
+                      final updatedRows = [
+                        for (final a in rows)
+                          a.batch == name
+                              ? a.editBasics(
+                                  company: a.company,
+                                  role: a.role,
+                                  city: a.city,
+                                  batch: renamed,
+                                  info: a.info,
+                                )
+                              : a,
+                      ];
+                      await store.put('batches', nextBatches);
+                      await store.put('past', nextArchived);
+                      if (opts['current'] == name) {
+                        await store.put('current', renamed);
+                      }
+                      await ref.read(board.notifier).replace(updatedRows);
+                      Haptics.success();
+                    },
+                  ),
+                  IconButton(
+                    tooltip: past ? '恢复批次' : '归档批次',
+                    icon: Icon(
+                      past ? Icons.unarchive_outlined : Icons.archive_outlined,
+                      size: 20,
+                      color: p.textSecondary,
+                    ),
+                    onPressed: () {
+                      if (!past &&
+                          all.where((n) => !archived.contains(n)).length == 1) {
+                        Haptics.error();
+                        notice(context, '请保留一个进行中的批次');
+                        return;
+                      }
+                      if (!archived.remove(name)) {
+                        archived.add(name);
+                        Haptics.warning();
+                      } else {
+                        Haptics.success();
+                      }
+                      store.put('past', archived);
+                    },
+                  ),
+                ],
               ),
             ),
         ]),
@@ -73,21 +142,11 @@ class BatchesPage extends ConsumerWidget {
         Haptics.success();
         if (context.mounted) Navigator.pop(context, name);
       }),
-    ]);
+    ], subtitle: '点按切换当前默认批次');
   }
 }
 
-const palette = [
-  0xffe88b84,
-  0xffffba73,
-  0xfff3ca61,
-  0xff88cc87,
-  0xff54c4ad,
-  0xff58b9ec,
-  0xffb4a0ee,
-  0xff9964ea,
-  0xffed93bc,
-];
+const palette = statusPalette;
 
 class BoardSettings extends ConsumerStatefulWidget {
   const BoardSettings({super.key});
@@ -99,6 +158,7 @@ class _BoardSettingsState extends ConsumerState<BoardSettings> {
   String expanded = '面试中';
   @override
   Widget build(BuildContext context) {
+    final p = paletteOf(context);
     final opts = ref.watch(settings),
         names = groupNames(opts),
         items = statuses(opts);
@@ -116,6 +176,7 @@ class _BoardSettingsState extends ConsumerState<BoardSettings> {
         },
         itemBuilder: (c, i) {
           final name = names[i], open = expanded == name;
+          final dot = stageColorOf(p, name);
           final ids = [
             for (final (index, item) in items.indexed)
               if (item['group'] == name) index,
@@ -129,41 +190,37 @@ class _BoardSettingsState extends ConsumerState<BoardSettings> {
                   ListTile(
                     leading: ReorderableDragStartListener(
                       index: i,
-                      child: const Icon(Icons.drag_indicator),
+                      child: Icon(Icons.drag_indicator, color: p.textTertiary),
                     ),
                     title: Row(
                       children: [
-                        CircleAvatar(
-                          radius: 6,
-                          backgroundColor: Color(
-                            const {
-                                  '待投递': 0xff419df5,
-                                  '已投递': 0xff74bd57,
-                                  '笔试': 0xffebb746,
-                                  '面试中': 0xff9268df,
-                                  'Offer': 0xffee90b9,
-                                  '已结束': 0xff9f9fa8,
-                                }[name] ??
-                                0xff57b8a0,
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: dot,
+                            shape: BoxShape.circle,
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 11),
                         Expanded(
                           child: Text(
                             name,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 18,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16.5,
+                              color: p.textPrimary,
                             ),
                           ),
                         ),
+                        if (ids.isNotEmpty) MiniTag('${ids.length}'),
                       ],
                     ),
                     trailing: AnimatedRotation(
                       turns: open ? 0.5 : 0,
                       duration: const Duration(milliseconds: 220),
                       curve: Curves.easeOutCubic,
-                      child: const Icon(Icons.expand_more),
+                      child: Icon(Icons.expand_more, color: p.textSecondary),
                     ),
                     onTap: () {
                       Haptics.tap();
@@ -173,7 +230,7 @@ class _BoardSettingsState extends ConsumerState<BoardSettings> {
                   Collapsible(
                     open: open,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 0, 10, 12),
+                      padding: const EdgeInsets.fromLTRB(22, 0, 10, 12),
                       child: Column(
                         children: [
                           ReorderableListView.builder(
@@ -195,28 +252,57 @@ class _BoardSettingsState extends ConsumerState<BoardSettings> {
                             },
                             itemBuilder: (context, n) {
                               final index = ids[n], s = items[index];
+                              final statusColor = statusColorFromIndex(
+                                p,
+                                s['color'] as int?,
+                                name,
+                              );
                               return ListTile(
                                 key: ValueKey(s['name']),
                                 leading: ReorderableDragStartListener(
                                   index: n,
-                                  child: const Icon(Icons.drag_indicator),
+                                  child: Icon(
+                                    Icons.drag_indicator,
+                                    color: p.textTertiary,
+                                  ),
                                 ),
                                 title: Row(
                                   children: [
-                                    CircleAvatar(
-                                      radius: 6,
-                                      backgroundColor: Color(
-                                        palette[s['color']],
+                                    Container(
+                                      width: 9,
+                                      height: 9,
+                                      decoration: BoxDecoration(
+                                        color: statusColor,
+                                        shape: BoxShape.circle,
                                       ),
                                     ),
                                     const SizedBox(width: 10),
-                                    Expanded(child: Text(s['name'])),
+                                    Expanded(
+                                      child: Text(
+                                        s['name'],
+                                        style: TextStyle(
+                                          color: s['off'] == true
+                                              ? p.textTertiary
+                                              : p.textPrimary,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
                                   ],
                                 ),
                                 subtitle: s['off'] == true
-                                    ? const Text('已停用')
+                                    ? Text(
+                                        '已停用',
+                                        style: TextStyle(
+                                          color: p.textTertiary,
+                                          fontSize: 12,
+                                        ),
+                                      )
                                     : null,
-                                trailing: const Icon(Icons.chevron_right),
+                                trailing: Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: p.textTertiary,
+                                ),
                                 onTap: () => pushPage(
                                   context,
                                   StatusEditor(name, index: index),
@@ -226,10 +312,13 @@ class _BoardSettingsState extends ConsumerState<BoardSettings> {
                           ),
                           Align(
                             alignment: Alignment.centerLeft,
-                            child: pill(
-                              '＋ 添加状态',
-                              () => pushPage(context, StatusEditor(name)),
-                              selected: true,
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: pill(
+                                '＋ 添加状态',
+                                () => pushPage(context, StatusEditor(name)),
+                                selected: true,
+                              ),
                             ),
                           ),
                         ],
@@ -254,7 +343,7 @@ class _BoardSettingsState extends ConsumerState<BoardSettings> {
         setState(() => expanded = name);
         store.put('groups', [...names, name]);
       }),
-    ]);
+    ], subtitle: '拖动左侧手柄调整看板顺序');
   }
 }
 
@@ -277,10 +366,16 @@ class _StatusEditorState extends ConsumerState<StatusEditor> {
               ? widget.groupName
               : '面试中',
         }
-      : items[widget.index!];
+      : Map<String, dynamic>.from(items[widget.index!]);
   @override
   Widget build(BuildContext context) {
+    final p = paletteOf(context);
     final name = item['name'] as String;
+    final previewColor = statusColorFromIndex(
+      p,
+      item['color'] as int?,
+      item['group'] as String,
+    );
     Widget option(
       String label,
       String key,
@@ -292,30 +387,15 @@ class _StatusEditorState extends ConsumerState<StatusEditor> {
     });
     return PageBody(widget.index == null ? '添加状态' : '编辑状态', [
       Center(
-        child: Glass(
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 12),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircleAvatar(
-                  radius: 9,
-                  backgroundColor: Color(palette[item['color']]),
-                ),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: Text(
-                    name.isEmpty ? '新状态' : name,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Transform.scale(
+            scale: 1.25,
+            child: StatusBadge(
+              name.isEmpty ? '新状态预览' : name,
+              color: previewColor,
             ),
           ),
-          radius: 38,
         ),
       ),
       gap,
@@ -340,20 +420,24 @@ class _StatusEditorState extends ConsumerState<StatusEditor> {
       gap,
       Glass(
         Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                '颜色',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+              Text(
+                '标签颜色',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15.5,
+                  color: p.textPrimary,
+                ),
               ),
-              gap,
+              const SizedBox(height: 12),
               Wrap(
-                spacing: 6,
-                runSpacing: 8,
+                spacing: 10,
+                runSpacing: 10,
                 children: [
-                  for (final (i, color) in palette.indexed)
+                  for (final (i, color) in statusPalette.indexed)
                     PressScale(
                       scale: 0.88,
                       haptic: true,
@@ -361,27 +445,29 @@ class _StatusEditorState extends ConsumerState<StatusEditor> {
                         customBorder: const CircleBorder(),
                         onTap: () => setState(() => item['color'] = i),
                         child: AnimatedScale(
-                          scale: item['color'] == i ? 1.16 : 1.0,
+                          scale: item['color'] == i ? 1.14 : 1.0,
                           duration: const Duration(milliseconds: 180),
                           curve: Curves.easeOutBack,
-                          child: CircleAvatar(
-                            radius: 15,
-                            backgroundColor: Color(color),
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 180),
-                              transitionBuilder: (child, anim) =>
-                                  ScaleTransition(scale: anim, child: child),
-                              child: item['color'] == i
-                                  ? const Icon(
-                                      Icons.check,
-                                      key: ValueKey('checked'),
-                                      color: Colors.white,
-                                      size: 18,
-                                    )
-                                  : const SizedBox.shrink(
-                                      key: ValueKey('empty'),
-                                    ),
+                          child: Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Color(color),
+                              border: Border.all(
+                                color: item['color'] == i
+                                    ? p.textPrimary
+                                    : Colors.transparent,
+                                width: 2,
+                              ),
                             ),
+                            child: item['color'] == i
+                                ? const Icon(
+                                    Icons.check_rounded,
+                                    color: Colors.white,
+                                    size: 18,
+                                  )
+                                : null,
                           ),
                         ),
                       ),
@@ -395,7 +481,22 @@ class _StatusEditorState extends ConsumerState<StatusEditor> {
       gap,
       group([
         SwitchListTile.adaptive(
-          title: const Text('停用状态'),
+          secondary: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: p.accentSoft,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(Icons.pause_circle_outline, color: p.accent, size: 18),
+          ),
+          title: Text(
+            '停用状态',
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: p.textPrimary,
+            ),
+          ),
           value: item['off'] == true,
           onChanged: (v) {
             Haptics.tap();
@@ -409,22 +510,52 @@ class _StatusEditorState extends ConsumerState<StatusEditor> {
         name.isEmpty
             ? null
             : () async {
-                if (items.any(
-                  (e) =>
-                      e != item &&
-                      e['name'] == name &&
-                      e['group'] == item['group'],
+                final existingIdx = widget.index;
+                if (items.indexed.any(
+                  (entry) =>
+                      entry.$1 != existingIdx &&
+                      entry.$2['name'] == name &&
+                      entry.$2['group'] == item['group'],
                 )) {
                   Haptics.error();
                   notice(context, '此分组已有同名状态');
                   return;
                 }
-                if (widget.index == null) items.add(item);
+                if (existingIdx == null) {
+                  items.add(item);
+                } else {
+                  items[existingIdx] = item;
+                }
                 await ref.read(settings.notifier).put('statuses', items);
                 Haptics.success();
                 if (context.mounted) Navigator.pop(context);
               },
       ),
+      if (widget.index != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: OutlinedButton.icon(
+            icon: Icon(Icons.delete_outline, color: p.danger, size: 18),
+            label: Text('删除此状态', style: TextStyle(color: p.danger)),
+            style: OutlinedButton.styleFrom(
+              side: BorderSide(color: p.danger.withValues(alpha: 0.35)),
+            ),
+            onPressed: () async {
+              final ok = await confirmDialog(
+                context,
+                title: '删除状态',
+                message: '确定删除「$name」吗？已有历史记录仍保留原名称。',
+                confirmLabel: '删除',
+                destructive: true,
+              );
+              if (!ok || !mounted) return;
+              items.removeAt(widget.index!);
+              await ref.read(settings.notifier).put('statuses', items);
+              Haptics.warning();
+              if (context.mounted) Navigator.pop(context);
+            },
+          ),
+        ),
     ]);
   }
 }

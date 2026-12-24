@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'glass.dart';
@@ -14,6 +14,7 @@ const sources = {
   '小米': 'https://hr.xiaomi.com/',
   '网易': 'https://hr.163.com/',
 };
+
 Future<void> openSite(BuildContext c, String link) async {
   final uri = Uri.tryParse(link);
   try {
@@ -52,38 +53,70 @@ class _PrefsState extends ConsumerState<PreferencesPage> {
         {'技术关键词': ref.read(storage)?.getString('ui.keywords') ?? ''},
   );
   @override
-  Widget build(BuildContext context) => PageBody('求职偏好', [
-    group([
-      for (final f in prefsFields.entries)
-        setting(
-          f.value,
-          f.key,
-          (values[f.key] ?? '') == '' ? '未设置' : values[f.key],
-          () async {
-            final v = await input(
-              context,
+  Widget build(BuildContext context) {
+    final p = paletteOf(context);
+    return PageBody(
+      '求职偏好',
+      [
+        group([
+          for (final f in prefsFields.entries)
+            setting(
+              f.value,
               f.key,
-              values[f.key] ?? '',
-              '选填，多个值用逗号分隔',
-            );
-            if (mounted && v != null) setState(() => values[f.key] = v);
-          },
-        ),
-      SwitchListTile.adaptive(
-        title: const Text('保留薪资未知岗位'),
-        value: values['unknown'] ?? true,
-        onChanged: (v) {
-          Haptics.tap();
-          setState(() => values['unknown'] = v);
-        },
-      ),
-    ]),
-    primary('保存', () async {
-      await ref.read(settings.notifier).put('prefs', values);
-      Haptics.success();
-      if (context.mounted) Navigator.pop(context, true);
-    }),
-  ]);
+              (values[f.key] ?? '') == '' ? '未设置' : values[f.key],
+              () async {
+                final v = await input(
+                  context,
+                  f.key,
+                  values[f.key] ?? '',
+                  '选填，多个值用逗号分隔',
+                );
+                if (mounted && v != null) setState(() => values[f.key] = v);
+              },
+            ),
+          SwitchListTile.adaptive(
+            secondary: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: p.accentSoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(Icons.money_off_csred_outlined, color: p.accent, size: 18),
+            ),
+            title: Text(
+              '保留薪资未知岗位',
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 15,
+                color: p.textPrimary,
+              ),
+            ),
+            value: values['unknown'] ?? true,
+            onChanged: (v) {
+              Haptics.tap();
+              setState(() => values['unknown'] = v);
+            },
+          ),
+        ]),
+        primary('保存', () async {
+          await ref.read(settings.notifier).put('prefs', values);
+          Haptics.success();
+          if (context.mounted) Navigator.pop(context, true);
+        }),
+      ],
+      subtitle: '仅在本机用于匹配推荐，均选填',
+      action: pill('清空', () {
+        Haptics.tap();
+        setState(() {
+          for (final k in prefsFields.keys) {
+            values[k] = '';
+          }
+          values['unknown'] = true;
+        });
+      }),
+    );
+  }
 }
 
 bool matchesJob(Job j, Map prefs) {
@@ -115,6 +148,7 @@ class JobPage extends StatelessWidget {
   const JobPage(this.j, {super.key, this.bookmark});
   @override
   Widget build(BuildContext context) {
+    final p = paletteOf(context);
     final info = briefs[j.$1], url = sources[j.$1];
     return PageBody('岗位详情', [
       group([
@@ -122,16 +156,33 @@ class JobPage extends StatelessWidget {
           leading: Logo(j.$1),
           title: Text(
             j.$1,
-            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: p.textPrimary,
+            ),
           ),
           trailing: bookmark,
         ),
         ListTile(
           title: Text(
             j.$2,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 21),
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 20,
+              color: p.textPrimary,
+            ),
           ),
-          subtitle: Text('${j.$3} · ${j.$4}'),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Wrap(
+              spacing: 6,
+              children: [
+                MiniTag(j.$3),
+                MiniTag(j.$4, fg: p.accentInk, bg: p.accentSoft),
+              ],
+            ),
+          ),
         ),
       ]),
       if (info != null)
@@ -139,24 +190,25 @@ class JobPage extends StatelessWidget {
           gap,
           group([
             ListTile(
-              leading: const Icon(
-                Icons.circle,
-                color: Color(0xff83b55f),
-                size: 12,
-              ),
+              leading: Icon(Icons.circle, color: p.accent, size: 10),
               title: Text(
                 pair.$1,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                  color: p.textPrimary,
                 ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: Text(
                 pair.$2,
-                style: const TextStyle(height: 1.55, fontSize: 16),
+                style: TextStyle(
+                  height: 1.55,
+                  fontSize: 15,
+                  color: p.textSecondary,
+                ),
               ),
             ),
           ]),
@@ -165,8 +217,17 @@ class JobPage extends StatelessWidget {
         gap,
         group([
           ListTile(
-            title: const Text('官方招聘入口'),
-            subtitle: const Text('具体职位信息以官网为准'),
+            title: Text(
+              '官方招聘入口',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: p.textPrimary,
+              ),
+            ),
+            subtitle: Text(
+              '具体职位信息以官网为准',
+              style: TextStyle(color: p.textSecondary, fontSize: 12.5),
+            ),
             trailing: pill(
               '招聘官网 ↗',
               () => openSite(context, url),
@@ -177,18 +238,18 @@ class JobPage extends StatelessWidget {
       ],
       gap,
       Row(
+        spacing: 10,
         children: [
           Expanded(
             child: PressScale(
               scale: 0.96,
               haptic: true,
-              child: FilledButton(
+              child: OutlinedButton(
                 onPressed: () => Navigator.pop(context, '待投递'),
                 child: const Text('加入待投递'),
               ),
             ),
           ),
-          const SizedBox(width: 10),
           Expanded(
             child: PressScale(
               scale: 0.96,
@@ -210,30 +271,42 @@ class SnapshotPage extends StatelessWidget {
   const SnapshotPage(this.a, {super.key});
   @override
   Widget build(BuildContext context) {
+    final p = paletteOf(context);
     final data = a.info;
     final url = data['link'] ?? '';
+    final fields = [
+      ('date', '记录日期', Icons.today),
+      ('type', '招聘类型', Icons.work_outline),
+      ('channel', '投递渠道', Icons.send_outlined),
+      ('resume', '简历版本', Icons.article_outlined),
+      ('salary', '薪资', Icons.payments_outlined),
+      ('duties', '岗位职责', Icons.description_outlined),
+      ('requirements', '任职要求', Icons.person_outline),
+    ];
+    final filled = fields.where(
+      (f) => f.$1 == 'date' || (data[f.$1] ?? '').trim().isNotEmpty,
+    );
+    final missingCount = fields.length - filled.length;
+
     return PageBody('岗位快照', [
       identity(a.company, a.role, a.city),
-      section('投递时的岗位信息'),
+      section('投递时的岗位信息', dotColor: p.accent),
       group([
-        for (final (key, label, icon) in [
-          ('date', '记录日期', Icons.today),
-          ('type', '招聘类型', Icons.work_outline),
-          ('channel', '投递渠道', Icons.send_outlined),
-          ('duties', '岗位职责', Icons.description_outlined),
-          ('requirements', '任职要求', Icons.person_outline),
-          ('salary', '薪资', Icons.payments_outlined),
-          ('resume', '简历版本', Icons.article_outlined),
-        ])
+        for (final (key, label, icon) in filled)
           ListTile(
-            leading: Icon(icon),
-            title: Text(label),
+            leading: Icon(icon, color: p.accent),
+            title: Text(
+              label,
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: p.textPrimary,
+              ),
+            ),
             subtitle: Text(
               (data[key] ?? '').isNotEmpty
                   ? data[key]!
-                  : key == 'date'
-                  ? a.events.last['time']!
-                  : '未记录',
+                  : a.events.last['time']!,
+              style: TextStyle(color: p.textSecondary),
             ),
           ),
         setting(
@@ -243,6 +316,15 @@ class SnapshotPage extends StatelessWidget {
           url.isEmpty ? null : () => openSite(context, url),
         ),
       ]),
+      if (missingCount > 0)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Text(
+            '其余 $missingCount 项未在投递时记录，可在详情页点击「编辑」补充。',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12.5, color: p.textTertiary),
+          ),
+        ),
     ]);
   }
 }
@@ -259,13 +341,19 @@ class _NewsState extends State<NewsPage> {
   String q = '';
   @override
   Widget build(BuildContext context) {
+    final p = paletteOf(context);
     final filtered = news.where((e) => e.$2.contains(q));
     return PageBody('招聘公告', [
       findBox('搜索招聘公告', (v) => setState(() => q = v.trim())),
-      section('最新发布'),
+      section('最新发布', dotColor: p.stageWritten),
       group([
         if (filtered.isEmpty)
-          ListTile(title: Text(news.isEmpty ? '暂无招聘公告' : '暂无匹配公告')),
+          ListTile(
+            title: Text(
+              news.isEmpty ? '暂无招聘公告' : '暂无匹配公告',
+              style: TextStyle(color: p.textSecondary),
+            ),
+          ),
         for (final n in filtered)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
@@ -273,18 +361,21 @@ class _NewsState extends State<NewsPage> {
               leading: Logo(n.$1),
               title: Text(
                 n.$2,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: p.textPrimary,
+                ),
               ),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(n.$3),
+                  Text(n.$3, style: TextStyle(color: p.textSecondary)),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 12,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Text('2027-${n.$4}'),
+                      Text('2027-${n.$4}', style: TextStyle(color: p.textTertiary)),
                       pill(
                         '招聘官网 ↗',
                         () => openSite(context, sources[n.$1]!),
@@ -313,6 +404,7 @@ class _FavoritesState extends State<Favorites> {
   String q = '';
   @override
   Widget build(BuildContext context) {
+    final p = paletteOf(context);
     final list = widget.saved.where(
       (j) => (j.$1 + j.$2).toLowerCase().contains(q),
     );
@@ -320,20 +412,37 @@ class _FavoritesState extends State<Favorites> {
       findBox('搜索公司或岗位', (v) => setState(() => q = v.trim().toLowerCase())),
       if (list.isEmpty) ...[
         heroArt(Icons.bookmark_outline),
-        const Center(child: Text('暂无匹配的收藏')),
+        Center(
+          child: Text(
+            '暂无匹配的收藏',
+            style: TextStyle(color: p.textSecondary),
+          ),
+        ),
       ],
       for (final expired in [false, true])
         if (list.any((j) => !jobs.contains(j) == expired)) ...[
-          section(expired ? '已截止' : '可投递'),
+          section(
+            expired ? '已截止' : '可投递',
+            dotColor: expired ? p.stageEnded : p.stageOffer,
+          ),
           group([
             for (final j in list.where((j) => !jobs.contains(j) == expired))
               ListTile(
                 leading: Logo(j.$1),
-                title: Text(j.$2),
-                subtitle: Text('${j.$1} · ${j.$3} · ${j.$4}'),
+                title: Text(
+                  j.$2,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: p.textPrimary,
+                  ),
+                ),
+                subtitle: Text(
+                  '${j.$1} · ${j.$3} · ${j.$4}',
+                  style: TextStyle(color: p.textSecondary, fontSize: 12.5),
+                ),
                 trailing: IconButton(
                   tooltip: '取消收藏',
-                  icon: const Icon(Icons.bookmark, color: green),
+                  icon: Icon(Icons.bookmark_rounded, color: p.accent),
                   onPressed: () {
                     Haptics.tap();
                     setState(() => widget.toggle(j));
@@ -354,7 +463,12 @@ class _FavoritesState extends State<Favorites> {
           ]),
         ],
       gap,
-      const Center(child: Text('收藏不会自动加入待投递。')),
+      Center(
+        child: Text(
+          '收藏不会自动加入待投递。',
+          style: TextStyle(color: p.textTertiary, fontSize: 12.5),
+        ),
+      ),
     ]);
   }
 }
