@@ -229,3 +229,169 @@ List<Map<String, dynamic>> statuses(Map<String, dynamic> opts) => [
           ])
     Map<String, dynamic>.from(s),
 ];
+
+/// User-defined custom countdown / interview reminder model.
+class CustomCountdown {
+  final String id;
+  final String title;
+  final String subtitle;
+  final DateTime targetAt;
+  final int colorValue;
+
+  const CustomCountdown({
+    required this.id,
+    required this.title,
+    required this.targetAt,
+    this.subtitle = '',
+    this.colorValue = 0xffb9a9d6,
+  });
+
+  bool get isActive =>
+      targetAt.isAfter(DateTime.now().subtract(const Duration(hours: 2)));
+
+  CustomCountdown copyWith({
+    String? title,
+    String? subtitle,
+    DateTime? targetAt,
+    int? colorValue,
+  }) => CustomCountdown(
+    id: id,
+    title: title ?? this.title,
+    subtitle: subtitle ?? this.subtitle,
+    targetAt: targetAt ?? this.targetAt,
+    colorValue: colorValue ?? this.colorValue,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'subtitle': subtitle,
+    'targetAt': targetAt.toIso8601String(),
+    'colorValue': colorValue,
+  };
+
+  factory CustomCountdown.fromJson(Map<String, dynamic> m) => CustomCountdown(
+    id: (m['id'] ?? '').toString(),
+    title: (m['title'] ?? '').toString(),
+    subtitle: (m['subtitle'] ?? '').toString(),
+    targetAt: DateTime.tryParse((m['targetAt'] ?? '').toString()) ??
+        DateTime.now().add(const Duration(hours: 2)),
+    colorValue: (m['colorValue'] is num)
+        ? (m['colorValue'] as num).toInt()
+        : 0xffb9a9d6,
+  );
+}
+
+/// Unified countdown item combining scheduled application interviews and
+/// user-created custom countdowns.
+class CountdownItem {
+  final String title;
+  final String subtitle;
+  final DateTime targetAt;
+  final int colorValue;
+  final Application? application;
+  final CustomCountdown? custom;
+
+  const CountdownItem({
+    required this.title,
+    required this.subtitle,
+    required this.targetAt,
+    required this.colorValue,
+    this.application,
+    this.custom,
+  });
+
+  bool get isCustom => custom != null;
+}
+
+/// Public Riverpod state & CRUD API for custom countdown reminders.
+final countdowns = NotifierProvider<Countdowns, List<CustomCountdown>>(
+  Countdowns.new,
+);
+
+class Countdowns extends Notifier<List<CustomCountdown>> {
+  static const storageKey = 'ui.countdowns.v1';
+
+  @override
+  List<CustomCountdown> build() {
+    final raw = ref.watch(storage)?.getString(storageKey);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return [
+        for (final item in decoded)
+          if (item is Map)
+            CustomCountdown.fromJson(Map<String, dynamic>.from(item)),
+      ]..sort((a, b) => a.targetAt.compareTo(b.targetAt));
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> _persist(List<CustomCountdown> next) async {
+    final sorted = [...next]..sort((a, b) => a.targetAt.compareTo(b.targetAt));
+    await ref.read(storage)?.setString(storageKey, jsonEncode(sorted));
+    state = sorted;
+  }
+
+  Future<void> add(CustomCountdown item) async {
+    await _persist([...state, item]);
+  }
+
+  Future<void> update(CustomCountdown item) async {
+    await _persist([
+      for (final existing in state) existing.id == item.id ? item : existing,
+    ]);
+  }
+
+  Future<void> remove(String id) async {
+    await _persist(state.where((c) => c.id != id).toList());
+  }
+}
+
+/// Collect and sort all upcoming interviews (from applications) + active custom countdowns.
+List<CountdownItem> collectUpcomingCountdowns(
+  List<Application> applications,
+  List<CustomCountdown> customList,
+) {
+  final items = <CountdownItem>[
+    for (final a in applications)
+      if (a.isUpcomingInterview && a.scheduledAt != null)
+        CountdownItem(
+          title: a.status,
+          subtitle: [a.company, a.role].where((s) => s.isNotEmpty).join(' · '),
+          targetAt: a.scheduledAt!,
+          colorValue: a.stage == '笔试' ? 0xffebd295 : 0xffb9a9d6,
+          application: a,
+        ),
+    for (final c in customList)
+      if (c.isActive)
+        CountdownItem(
+          title: c.title,
+          subtitle: c.subtitle,
+          targetAt: c.targetAt,
+          colorValue: c.colorValue,
+          custom: c,
+        ),
+  ];
+  items.sort((a, b) => a.targetAt.compareTo(b.targetAt));
+  return items;
+}
+
+/// Concise human-readable countdown label for banners and pills.
+String formatCountdownCompact(DateTime target, [DateTime? now]) {
+  final current = now ?? DateTime.now();
+  final diff = target.difference(current);
+  if (diff.isNegative) {
+    return diff.abs().inHours < 2 ? '正在进行' : '已到期';
+  }
+  final days = diff.inDays;
+  final hours = diff.inHours % 24;
+  final minutes = diff.inMinutes % 60;
+  final seconds = diff.inSeconds % 60;
+  if (days > 0) return '$days天 $hours小时';
+  if (hours > 0) return '$hours小时 ${minutes.toString().padLeft(2, '0')}分';
+  if (minutes > 0) return '$minutes分 ${seconds.toString().padLeft(2, '0')}秒';
+  return '$seconds秒后';
+}

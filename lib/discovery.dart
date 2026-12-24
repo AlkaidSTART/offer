@@ -183,7 +183,6 @@ class JobPage extends StatelessWidget {
           gap,
           group([
             ListTile(
-              leading: Icon(Icons.circle, color: p.accent, size: 10),
               title: Text(
                 pair.$1,
                 style: TextStyle(

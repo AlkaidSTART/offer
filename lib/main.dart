@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'countdown.dart';
 import 'details.dart';
 import 'discovery.dart';
 import 'glass.dart';
@@ -330,10 +331,18 @@ class _HomeState extends ConsumerState<Home> {
     }
   }
 
-  Widget batchButton() => pill(batch, () async {
-    final b = await choose(context, '求职批次', ['全部批次', ...active], batch);
-    if (mounted && b != null) setState(() => batch = b);
-  }, icon: Icons.expand_more_rounded);
+  Widget batchButton() => pill(
+    batch,
+    () async {
+      final b = await pickBatch(context, ref, batch, includeAll: true);
+      if (mounted && b != null) {
+        setState(() => batch = b);
+        await ref.read(settings.notifier).put('current', b);
+      }
+    },
+    icon: Icons.expand_more_rounded,
+    dotColor: paletteOf(context).dopamineBlue,
+  );
 
   Widget search(int i) {
     final p = paletteOf(context);
@@ -601,11 +610,13 @@ class _HomeState extends ConsumerState<Home> {
 
   Widget? focusBanner(List<Application> all) {
     final p = paletteOf(context);
-    final upcoming = all.where((a) => a.isUpcomingInterview).toList()
-      ..sort((a, b) => a.scheduledAt!.compareTo(b.scheduledAt!));
+    final upcoming = collectUpcomingCountdowns(all, ref.watch(countdowns));
     if (upcoming.isNotEmpty) {
       final next = upcoming.first;
-      final rel = formatRelativeTime(next.scheduledAt!);
+      final accent = Color(next.colorValue);
+      final ink = legibleInkOf(accent);
+      final rel = formatRelativeTime(next.targetAt);
+      final remain = formatCountdownCompact(next.targetAt);
       return Padding(
         padding: const EdgeInsets.only(top: 12),
         child: PressScale(
@@ -614,12 +625,18 @@ class _HomeState extends ConsumerState<Home> {
           child: Glass(
             InkWell(
               borderRadius: BorderRadius.circular(16),
-              onTap: () => openTimeline(next),
+              onTap: () {
+                if (next.application != null) {
+                  openTimeline(next.application!);
+                } else if (next.custom != null) {
+                  showCountdownEditor(context, ref, existing: next.custom);
+                }
+              },
               child: IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(width: 3.5, color: p.stageInterview),
+                    Container(width: 4, color: accent),
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
@@ -628,10 +645,21 @@ class _HomeState extends ConsumerState<Home> {
                         ),
                         child: Row(
                           children: [
-                            Icon(
-                              Icons.event_available_rounded,
-                              color: p.stageInterview,
-                              size: 20,
+                            Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color: accent.withValues(alpha: 0.24),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              alignment: Alignment.center,
+                              child: Icon(
+                                next.isCustom
+                                    ? Icons.timer_outlined
+                                    : Icons.event_available_rounded,
+                                color: ink,
+                                size: 18,
+                              ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -646,7 +674,7 @@ class _HomeState extends ConsumerState<Home> {
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
-                                      color: p.stageInterview,
+                                      color: ink,
                                       fontFeatures: const [
                                         FontFeature.tabularFigures(),
                                       ],
@@ -654,7 +682,9 @@ class _HomeState extends ConsumerState<Home> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${next.company}${next.role.isEmpty ? '' : ' · ${next.role}'} · ${next.status}',
+                                    next.subtitle.isEmpty
+                                        ? next.title
+                                        : '${next.subtitle} · ${next.title}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -666,11 +696,8 @@ class _HomeState extends ConsumerState<Home> {
                                 ],
                               ),
                             ),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              color: p.textTertiary,
-                              size: 19,
-                            ),
+                            const SizedBox(width: 6),
+                            StatusBadge(remain, color: accent),
                           ],
                         ),
                       ),
@@ -680,6 +707,8 @@ class _HomeState extends ConsumerState<Home> {
               ),
             ),
             radius: 16,
+            borderColor: accent.withValues(alpha: 0.42),
+            glowColor: accent,
           ),
         ),
       );
@@ -740,143 +769,248 @@ class _HomeState extends ConsumerState<Home> {
     final delivered = all.where((a) => a.stage != '待投递').length;
     final interviews = all.where((a) => a.stage.startsWith('面试')).length;
     final offers = all.where((a) => a.stage == 'Offer').length;
-    final upcoming = all.where((a) => a.isUpcomingInterview).toList()
-      ..sort((a, b) => a.scheduledAt!.compareTo(b.scheduledAt!));
+    final upcoming = collectUpcomingCountdowns(all, ref.watch(countdowns));
 
-    Widget metric(String value, String label) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 30,
-              height: 1.05,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -1.1,
-              color: p.textPrimary,
-              fontFeatures: const [FontFeature.tabularFigures()],
+    Widget metric(int value, String label, Color accent, Color ink) => Expanded(
+      child: PressScale(
+        scale: 0.96,
+        haptic: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => selectTab(1),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 13, 12, 13),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  accent.withValues(alpha: 0.24),
+                  accent.withValues(alpha: 0.08),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: accent.withValues(alpha: 0.42),
+                width: 0.9,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: ink,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                AnimatedNumber(
+                  value,
+                  style: TextStyle(
+                    fontSize: 28,
+                    height: 1.05,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.9,
+                    color: p.textPrimary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 6),
-          Text(label, style: TextStyle(fontSize: 12.5, color: p.textSecondary)),
-        ],
+        ),
       ),
+    );
+
+    Widget quickActionTile({
+      required IconData icon,
+      required String title,
+      required String subtitle,
+      required Color accent,
+      required VoidCallback onTap,
+    }) => ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+      leading: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: 0.24),
+          borderRadius: BorderRadius.circular(11),
+        ),
+        alignment: Alignment.center,
+        child: Icon(icon, color: legibleInkOf(accent), size: 19),
+      ),
+      title: Text(
+        title,
+        style: TextStyle(
+          color: p.textPrimary,
+          fontWeight: FontWeight.w600,
+          fontSize: 15,
+        ),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: TextStyle(color: p.textSecondary, fontSize: 12),
+      ),
+      trailing: Icon(Icons.chevron_right_rounded, color: p.textTertiary),
+      onTap: () {
+        Haptics.tick();
+        onTap();
+      },
     );
 
     return ListView(
       key: const PageStorageKey('dashboard'),
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
       children: [
         heading('概览', action: batchButton()),
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 10, 4, 24),
+          padding: const EdgeInsets.only(top: 4, bottom: 8),
           child: Row(
+            spacing: 10,
             children: [
-              metric('$delivered', '已投递'),
-              Container(width: 1, height: 42, color: p.divider),
-              const SizedBox(width: 18),
-              metric('$interviews', '面试中'),
-              Container(width: 1, height: 42, color: p.divider),
-              const SizedBox(width: 18),
-              metric('$offers', 'Offer'),
+              metric(delivered, '已投递', p.dopamineBlue, p.dopamineBlueInk),
+              metric(
+                interviews,
+                '面试中',
+                p.dopamineLavender,
+                p.dopamineLavenderInk,
+              ),
+              metric(offers, 'Offer', p.dopamineSage, p.dopamineSageInk),
             ],
           ),
+        ).enter(index: 0),
+        section(
+          '面试倒计时',
+          dotColor: p.dopamineLavender,
+          trailing: pill(
+            '自定义',
+            () => showCountdownEditor(context, ref),
+            icon: Icons.add_rounded,
+            dotColor: p.dopamineRose,
+          ),
         ),
-        section('下一场面试'),
-        if (upcoming.isNotEmpty)
-          PressScale(
-            haptic: true,
-            child: Glass(
-              InkWell(
-                borderRadius: BorderRadius.circular(18),
-                onTap: () => openTimeline(upcoming.first),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              formatRelativeTime(upcoming.first.scheduledAt!),
-                              style: TextStyle(
-                                color: p.textSecondary,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              upcoming.first.status,
-                              style: TextStyle(
-                                color: p.textPrimary,
-                                fontSize: 22,
-                                letterSpacing: -0.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            Text(
-                              [
-                                upcoming.first.role,
-                                upcoming.first.company,
-                              ].where((s) => s.isNotEmpty).join(' · '),
-                              style: TextStyle(
-                                color: p.textSecondary,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(Icons.chevron_right_rounded, color: p.textTertiary),
-                    ],
-                  ),
+        if (upcoming.isNotEmpty) ...[
+          LiveCountdownCard(
+            item: upcoming.first,
+            onTap: () {
+              final first = upcoming.first;
+              if (first.application != null) {
+                openTimeline(first.application!);
+              } else if (first.custom != null) {
+                showCountdownEditor(context, ref, existing: first.custom);
+              }
+            },
+            onEdit: upcoming.first.custom != null
+                ? () => showCountdownEditor(
+                    context,
+                    ref,
+                    existing: upcoming.first.custom,
+                  )
+                : null,
+          ).enter(index: 1),
+          if (upcoming.length > 1) ...[
+            const SizedBox(height: 10),
+            group([
+              for (final item in upcoming.skip(1).take(3))
+                CountdownCompactTile(
+                  item: item,
+                  onTap: () {
+                    if (item.application != null) {
+                      openTimeline(item.application!);
+                    } else if (item.custom != null) {
+                      showCountdownEditor(context, ref, existing: item.custom);
+                    }
+                  },
                 ),
-              ),
-              color: p.track,
-              radius: 18,
-            ),
-          )
-        else
+            ]).enter(index: 2),
+          ],
+        ] else
           Glass(
             Padding(
-              padding: const EdgeInsets.all(17),
+              padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
               child: Row(
                 children: [
-                  Icon(Icons.event_outlined, color: p.textTertiary, size: 20),
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: p.dopamineLavender.withValues(alpha: 0.22),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.timer_outlined,
+                      color: p.dopamineLavenderInk,
+                      size: 20,
+                    ),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      '暂无已安排的面试',
-                      style: TextStyle(color: p.textSecondary, fontSize: 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '暂无进行中的倒计时',
+                          style: TextStyle(
+                            color: p.textPrimary,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14.5,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '预约面试或创建自定义提醒，实时倒数不遗漏',
+                          style: TextStyle(
+                            color: p.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     ),
+                  ),
+                  const SizedBox(width: 8),
+                  pill(
+                    '新建',
+                    () => showCountdownEditor(context, ref),
+                    selected: true,
+                    dotColor: p.dopamineRose,
                   ),
                 ],
               ),
             ),
-            color: p.track,
-            radius: 16,
-          ),
-        section('接下来'),
+            radius: 18,
+          ).enter(index: 1),
+        section('接下来', dotColor: p.dopamineButter),
         group([
-          ListTile(
-            leading: Icon(Icons.edit_note_rounded, color: p.textSecondary),
-            title: Text('记录一次投递', style: TextStyle(color: p.textPrimary)),
-            trailing: Icon(Icons.chevron_right_rounded, color: p.textTertiary),
+          quickActionTile(
+            icon: Icons.edit_note_rounded,
+            title: '记录一次投递',
+            subtitle: '快速归档新公司与岗位进度',
+            accent: p.dopamineBlue,
             onTap: edit,
           ),
-          ListTile(
-            leading: Icon(Icons.list_alt_rounded, color: p.textSecondary),
-            title: Text('查看所有申请', style: TextStyle(color: p.textPrimary)),
-            trailing: Icon(Icons.chevron_right_rounded, color: p.textTertiary),
+          quickActionTile(
+            icon: Icons.event_available_rounded,
+            title: '新增面试安排',
+            subtitle: '直接设定面试轮次与倒计时',
+            accent: p.dopamineLavender,
+            onTap: () => edit(target: '面试中'),
+          ),
+          quickActionTile(
+            icon: Icons.list_alt_rounded,
+            title: '查看所有申请',
+            subtitle: '按阶段浏览、搜索与拖拽推进',
+            accent: p.dopamineSage,
             onTap: () => selectTab(1),
           ),
-        ]),
+        ]).enter(index: 2),
         section(
           '最近申请',
+          dotColor: p.dopamineRose,
           trailing: TextButton(
             onPressed: () => selectTab(1),
             child: Text('全部', style: TextStyle(color: p.textSecondary)),
@@ -893,7 +1027,7 @@ class _HomeState extends ConsumerState<Home> {
             ),
           )
         else
-          group(all.take(3).map((a) => record(a)).toList()),
+          group(all.take(3).map((a) => record(a)).toList()).enter(index: 3),
       ],
     );
   }
@@ -979,6 +1113,7 @@ class _HomeState extends ConsumerState<Home> {
                   SliverToBoxAdapter(
                     child: section(
                       '$s ${count(s)}',
+                      dotColor: stageColorOf(p, s),
                       open: !closed.contains(s),
                       onTap: () {
                         Haptics.tap();
@@ -1027,6 +1162,15 @@ class _HomeState extends ConsumerState<Home> {
                         edit();
                       },
                       label: const Text('新增投递'),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.event_available_outlined, size: 19),
+                      onPressed: () {
+                        Haptics.tap();
+                        edit(target: '面试中');
+                      },
+                      label: const Text('新增面试安排'),
                     ),
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
@@ -1349,8 +1493,8 @@ class _HomeState extends ConsumerState<Home> {
           padding: const EdgeInsets.symmetric(vertical: 14),
           child: Column(
             children: [
-              Text(
-                '$val',
+              AnimatedNumber(
+                val,
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
@@ -1384,7 +1528,11 @@ class _HomeState extends ConsumerState<Home> {
           IntrinsicHeight(
             child: Row(
               children: [
-                quickStat('已投递', appliedCount),
+                quickStat(
+                  '已投递',
+                  appliedCount,
+                  valueColor: appliedCount > 0 ? p.dopamineBlueInk : null,
+                ),
                 VerticalDivider(
                   width: 1,
                   thickness: 0.8,
@@ -1395,7 +1543,7 @@ class _HomeState extends ConsumerState<Home> {
                 quickStat(
                   '面试中',
                   interviewCount,
-                  valueColor: interviewCount > 0 ? p.accent : null,
+                  valueColor: interviewCount > 0 ? p.dopamineLavenderInk : null,
                 ),
                 VerticalDivider(
                   width: 1,
@@ -1407,7 +1555,7 @@ class _HomeState extends ConsumerState<Home> {
                 quickStat(
                   'Offer',
                   offerCount,
-                  valueColor: offerCount > 0 ? p.stageOffer : null,
+                  valueColor: offerCount > 0 ? p.dopamineSageInk : null,
                 ),
               ],
             ),
@@ -1491,6 +1639,31 @@ class _HomeState extends ConsumerState<Home> {
               ),
           ],
         ),
+        const SizedBox(height: 10),
+        PressScale(
+          scale: 0.98,
+          haptic: true,
+          child: Glass(
+            InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () {
+                Haptics.tap();
+                edit(target: '面试中');
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.event_available_rounded, color: p.accent, size: 21),
+                    const SizedBox(width: 8),
+                    Text('新增面试安排', style: TextStyle(color: p.textPrimary, fontWeight: FontWeight.w600)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
         section('最近更新', dotColor: p.stageInterview),
         group([
           if (list.isEmpty)
@@ -1499,62 +1672,82 @@ class _HomeState extends ConsumerState<Home> {
             ),
           for (final a in list.take(3)) record(a, manage: true),
         ]),
-        section('求职配置', dotColor: p.accent),
+        section('求职配置', dotColor: p.dopamineBlue),
         group([
-          setting(Icons.layers_outlined, '求职批次', batch, () async {
-            final chosen = await pushPage<String>(context, BatchesPage(batch));
-            if (!mounted) return;
-            final next =
-                chosen ??
-                (active.contains(batch) || batch == '全部批次'
-                    ? batch
-                    : active.first);
-            setState(() => batch = next);
-            ref.read(settings.notifier).put('current', next);
-          }),
+          setting(
+            Icons.layers_outlined,
+            '求职批次',
+            batch,
+            () async {
+              final chosen = await pushPage<String>(
+                context,
+                BatchesPage(batch),
+              );
+              if (!mounted) return;
+              final next =
+                  chosen ??
+                  (active.contains(batch) || batch == '全部批次'
+                      ? batch
+                      : active.first);
+              setState(() => batch = next);
+              ref.read(settings.notifier).put('current', next);
+            },
+            iconColor: p.dopamineBlue,
+          ),
           setting(
             Icons.view_kanban_outlined,
             '看板与状态',
             '${groups.length} 列',
             () => pushPage(context, const BoardSettings()),
+            iconColor: p.dopamineLavender,
           ),
         ]),
-        section('数据与回顾', dotColor: p.stageApplied),
+        section('数据与回顾', dotColor: p.dopamineSage),
         group([
           setting(
             Icons.bar_chart_rounded,
             '求职统计',
             '',
             () => pushPage(context, Stats(batch)),
+            iconColor: p.dopamineSage,
           ),
           setting(
             Icons.swap_vert_rounded,
             '数据导入与导出',
             'JSON / CSV',
             () => pushPage(context, const TransferPage()),
+            iconColor: p.dopamineBlue,
           ),
           setting(
             Icons.archive_outlined,
             '已归档投递',
             archivedCount > 0 ? '$archivedCount' : '',
             () => pushPage(context, const ArchivePage()),
+            iconColor: p.dopamineButter,
           ),
           setting(
             Icons.delete_outline_rounded,
             '回收站',
             trashCount > 0 ? '$trashCount' : '',
             () => pushPage(context, const ArchivePage(trash: true)),
+            iconColor: p.dopamineRose,
           ),
         ]),
-        section('偏好与帮助', dotColor: p.stageWritten),
+        section('偏好与帮助', dotColor: p.dopamineButter),
         group([
-          setting(Icons.palette_outlined, '外观主题', currentTheme.label, () async {
-            final chosen = await pickThemeMode(context, currentTheme);
-            if (chosen != null && mounted) {
-              Haptics.success();
-              ref.read(settings.notifier).put('theme', chosen.key);
-            }
-          }),
+          setting(
+            Icons.palette_outlined,
+            '外观主题',
+            currentTheme.label,
+            () async {
+              final chosen = await pickThemeMode(context, currentTheme);
+              if (chosen != null && mounted) {
+                Haptics.success();
+                ref.read(settings.notifier).put('theme', chosen.key);
+              }
+            },
+            iconColor: p.dopamineRose,
+          ),
           SwitchListTile.adaptive(
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
@@ -1630,9 +1823,7 @@ class _HomeState extends ConsumerState<Home> {
               )
               .toList();
     final showQuickAdd =
-        tab == 1 &&
-        list.isNotEmpty &&
-        MediaQuery.viewInsetsOf(context).bottom == 0;
+        tab == 1 && MediaQuery.viewInsetsOf(context).bottom == 0;
 
     return Surface(
       Stack(
@@ -1675,11 +1866,11 @@ class _HomeState extends ConsumerState<Home> {
                   minBlastForce: 8,
                   gravity: 0.35,
                   colors: [
-                    p.stageOffer,
-                    p.accent,
-                    p.stagePending,
-                    p.stageApplied,
-                    p.stageWritten,
+                    p.dopamineRose,
+                    p.dopamineBlue,
+                    p.dopamineSage,
+                    p.dopamineButter,
+                    p.dopamineLavender,
                   ],
                 ),
               ),
@@ -1759,43 +1950,32 @@ class _HomeState extends ConsumerState<Home> {
               ),
             ),
             if (showQuickAdd)
-              Positioned(
-                right: 16,
-                bottom: 86,
-                child: ValueListenableBuilder<bool>(
-                  valueListenable: dragging,
-                  builder: (context, isDragging, child) => AnimatedScale(
-                    scale: isDragging ? 0 : 1,
-                    duration: const Duration(milliseconds: 180),
-                    curve: Curves.easeOutCubic,
-                    child: child,
-                  ),
-                  child: PressScale(
-                    scale: 0.92,
-                    haptic: true,
-                    child: Tooltip(
-                      message: '新增投递',
-                      child: Material(
-                        color: p.primaryBg,
-                        elevation: 2,
-                        shadowColor: p.shadow.withValues(alpha: 0.25),
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () => edit(),
-                          child: SizedBox(
-                            width: 52,
-                            height: 52,
-                            child: Icon(
-                              Icons.add_rounded,
-                              color: p.primaryFg,
-                              size: 28,
-                            ),
-                          ),
-                        ),
-                      ),
+              Positioned.fill(
+                child: LuxurySpeedDialFab(
+                  hiddenListenable: dragging,
+                  actions: [
+                    SpeedDialAction(
+                      label: '新增投递',
+                      subtitle: '记录公司、岗位与进度',
+                      icon: Icons.add_task_rounded,
+                      color: p.dopamineBlue,
+                      onTap: () => edit(),
                     ),
-                  ),
+                    SpeedDialAction(
+                      label: '新增面试',
+                      subtitle: '预约面试时间与轮次',
+                      icon: Icons.event_available_rounded,
+                      color: p.dopamineLavender,
+                      onTap: () => edit(target: '面试中'),
+                    ),
+                    SpeedDialAction(
+                      label: '自定义倒计时',
+                      subtitle: '创建专属面试或网申提醒',
+                      icon: Icons.timer_outlined,
+                      color: p.dopamineRose,
+                      onTap: () => showCountdownEditor(context, ref),
+                    ),
+                  ],
                 ),
               ),
             Positioned(
@@ -1860,30 +2040,16 @@ class _HomeState extends ConsumerState<Home> {
                                               16,
                                             ),
                                           ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            spacing: 5,
-                                            children: [
-                                              Container(
-                                                width: 6,
-                                                height: 6,
-                                                decoration: BoxDecoration(
-                                                  color: cStage,
-                                                  shape: BoxShape.circle,
-                                                ),
-                                              ),
-                                              Text(
-                                                s,
-                                                style: TextStyle(
-                                                  fontWeight: hovering
-                                                      ? FontWeight.w700
-                                                      : FontWeight.w500,
-                                                  color: hovering
-                                                      ? cStage
-                                                      : p.textPrimary,
-                                                ),
-                                              ),
-                                            ],
+                                          child: Text(
+                                            s,
+                                            style: TextStyle(
+                                              fontWeight: hovering
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                              color: hovering
+                                                  ? cStage
+                                                  : p.textPrimary,
+                                            ),
                                           ),
                                         ),
                                       );

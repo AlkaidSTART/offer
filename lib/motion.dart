@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:animations/animations.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -44,11 +45,364 @@ class _PressScaleState extends State<PressScale> {
     onPointerCancel: (_) => _setPressed(false),
     child: AnimatedScale(
       scale: _pressed ? widget.scale : 1.0,
-      duration: const Duration(milliseconds: 120),
-      curve: Curves.easeOutCubic,
+      duration: Duration(milliseconds: _pressed ? 110 : 220),
+      curve: _pressed ? Curves.easeOutCubic : Curves.easeOutBack,
       child: widget.child,
     ),
   );
+}
+
+/// Smoothly animates integer metric values with tabular digits.
+class AnimatedNumber extends StatelessWidget {
+  final int value;
+  final TextStyle style;
+  final String suffix;
+  final Duration duration;
+
+  const AnimatedNumber(
+    this.value, {
+    required this.style,
+    this.suffix = '',
+    this.duration = const Duration(milliseconds: 520),
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return Text('$value$suffix', style: style);
+    }
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: value.toDouble()),
+      duration: duration,
+      curve: Curves.easeOutExpo,
+      builder: (context, val, _) => Text('${val.round()}$suffix', style: style),
+    );
+  }
+}
+
+/// One-shot subtle luxury sheen sweep on entrance (finite so tests settle cleanly).
+extension LuxuryMotionWidget on Widget {
+  Widget luxurySheen({Duration delay = const Duration(milliseconds: 160)}) =>
+      Builder(
+        builder: (context) {
+          if (MediaQuery.disableAnimationsOf(context)) return this;
+          return animate(delay: delay).shimmer(
+            duration: 850.ms,
+            color: Colors.white.withValues(alpha: 0.42),
+            angle: 0.35,
+          );
+        },
+      );
+}
+
+class SpeedDialAction {
+  final String label;
+  final String? subtitle;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  const SpeedDialAction({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+    this.subtitle,
+  });
+}
+
+/// Luxury morphing Speed-Dial FAB with frosted backdrop and staggered spring menu pills.
+class LuxurySpeedDialFab extends StatefulWidget {
+  final List<SpeedDialAction> actions;
+  final ValueListenable<bool>? hiddenListenable;
+  final double bottomOffset;
+  final double rightOffset;
+
+  const LuxurySpeedDialFab({
+    required this.actions,
+    this.hiddenListenable,
+    this.bottomOffset = 86,
+    this.rightOffset = 16,
+    super.key,
+  });
+
+  @override
+  State<LuxurySpeedDialFab> createState() => _LuxurySpeedDialFabState();
+}
+
+class _LuxurySpeedDialFabState extends State<LuxurySpeedDialFab>
+    with SingleTickerProviderStateMixin {
+  bool _open = false;
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 280),
+    reverseDuration: const Duration(milliseconds: 200),
+  );
+
+  void _toggle() {
+    if (_open) {
+      Haptics.tick();
+      _ctrl.reverse();
+    } else {
+      Haptics.impact();
+      _ctrl.forward();
+    }
+    setState(() => _open = !_open);
+  }
+
+  void _close() {
+    if (!_open) return;
+    Haptics.tick();
+    _ctrl.reverse();
+    setState(() => _open = false);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = paletteOf(context);
+    final hidden = widget.hiddenListenable;
+
+    Widget buildFabStack(bool isHidden) {
+      if (isHidden && _open) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _close();
+        });
+      }
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          // Frosted scrim overlay when open
+          IgnorePointer(
+            ignoring: !_open,
+            child: AnimatedBuilder(
+              animation: _ctrl,
+              builder: (context, _) {
+                final v = Curves.easeOutCubic.transform(_ctrl.value);
+                if (v <= 0.001) return const SizedBox.shrink();
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _close,
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 6 * v, sigmaY: 6 * v),
+                    child: Container(
+                      color: p.bg.withValues(alpha: 0.56 * v),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          // Action items + morphing main trigger
+          Positioned(
+            right: widget.rightOffset,
+            bottom: widget.bottomOffset,
+            child: AnimatedScale(
+              scale: isHidden ? 0 : 1,
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final (i, action) in widget.actions.indexed)
+                    AnimatedBuilder(
+                      animation: _ctrl,
+                      builder: (context, child) {
+                        final reverseIdx = widget.actions.length - 1 - i;
+                        final start = (reverseIdx * 0.12).clamp(0.0, 0.45);
+                        final t = Interval(
+                          start,
+                          1.0,
+                          curve: Curves.easeOutBack,
+                        ).transform(_ctrl.value);
+                        if (_ctrl.value <= 0.01) {
+                          return const SizedBox.shrink();
+                        }
+                        return IgnorePointer(
+                          ignoring: !_open,
+                          child: Opacity(
+                            opacity: _ctrl.value.clamp(0.0, 1.0),
+                            child: Transform.translate(
+                              offset: Offset(0, (1 - t) * 20),
+                              child: Transform.scale(
+                                scale: 0.85 + 0.15 * t,
+                                alignment: Alignment.bottomRight,
+                                child: child,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: PressScale(
+                          scale: 0.94,
+                          haptic: true,
+                          child: Glass(
+                            InkWell(
+                              borderRadius: BorderRadius.circular(18),
+                              onTap: () {
+                                _close();
+                                action.onTap();
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  14,
+                                  10,
+                                  12,
+                                  10,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          action.label,
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                            color: p.textPrimary,
+                                          ),
+                                        ),
+                                        if (action.subtitle != null)
+                                          Text(
+                                            action.subtitle!,
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: p.textSecondary,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Container(
+                                      width: 36,
+                                      height: 36,
+                                      decoration: BoxDecoration(
+                                        color: action.color.withValues(
+                                          alpha: 0.28,
+                                        ),
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: action.color.withValues(
+                                            alpha: 0.55,
+                                          ),
+                                          width: 0.9,
+                                        ),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Icon(
+                                        action.icon,
+                                        size: 19,
+                                        color: legibleInkOf(action.color),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            radius: 18,
+                            blur: true,
+                            borderColor: action.color.withValues(alpha: 0.45),
+                            glowColor: action.color,
+                          ),
+                        ),
+                      ),
+                    ),
+                  // Main FAB button
+                  PressScale(
+                    scale: 0.91,
+                    child: Tooltip(
+                      message: _open ? '收起菜单' : '新建',
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: _open
+                                ? [p.elevated, p.track]
+                                : [
+                                    p.primaryBg,
+                                    Color.lerp(
+                                      p.primaryBg,
+                                      p.dopamineLavenderInk,
+                                      0.32,
+                                    )!,
+                                  ],
+                          ),
+                          border: Border.all(
+                            color: _open
+                                ? p.border
+                                : Colors.white.withValues(alpha: 0.22),
+                            width: 1.0,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: (_open ? p.shadow : p.dopamineLavender)
+                                  .withValues(alpha: _open ? 0.18 : 0.42),
+                              blurRadius: 18,
+                              offset: const Offset(0, 7),
+                              spreadRadius: -2,
+                            ),
+                            BoxShadow(
+                              color: p.shadow.withValues(alpha: 0.16),
+                              blurRadius: 4,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: _toggle,
+                            child: Center(
+                              child: AnimatedRotation(
+                                turns: _open ? 0.125 : 0,
+                                duration: const Duration(milliseconds: 240),
+                                curve: Curves.easeOutBack,
+                                child: Icon(
+                                  Icons.add_rounded,
+                                  color: _open ? p.textPrimary : p.primaryFg,
+                                  size: 28,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (hidden == null) return buildFabStack(false);
+    return ValueListenableBuilder<bool>(
+      valueListenable: hidden,
+      builder: (context, isHidden, _) => buildFabStack(isHidden),
+    );
+  }
 }
 
 /// Smoothly expands or collapses [child] with combined size and opacity
@@ -361,6 +715,14 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                   final widthPx =
                                       (rightSlot - leftSlot) * slotWidth;
                                   final vInset = stretch * 3.5;
+                                  final tabTints = [
+                                    p.dopamineBlue,
+                                    p.dopamineLavender,
+                                    p.dopamineSage,
+                                    p.dopamineRose,
+                                  ];
+                                  final activeTint =
+                                      tabTints[widget.index % tabTints.length];
 
                                   return Positioned(
                                     left: leftPx,
@@ -373,7 +735,11 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                         milliseconds: 140,
                                       ),
                                       curve: Curves.easeOutCubic,
-                                      child: DecoratedBox(
+                                      child: AnimatedContainer(
+                                        duration: const Duration(
+                                          milliseconds: 260,
+                                        ),
+                                        curve: Curves.easeOutCubic,
                                         decoration: BoxDecoration(
                                           borderRadius: BorderRadius.circular(
                                             999,
@@ -382,29 +748,28 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                             begin: Alignment.topCenter,
                                             end: Alignment.bottomCenter,
                                             colors: [
-                                              p.navIndicatorTop,
-                                              p.navIndicatorBottom,
+                                              activeTint.withValues(
+                                                alpha: 0.30,
+                                              ),
+                                              activeTint.withValues(
+                                                alpha: 0.16,
+                                              ),
                                             ],
                                           ),
                                           border: Border.all(
-                                            color: p.navIndicatorBorder,
+                                            color: activeTint.withValues(
+                                              alpha: 0.45,
+                                            ),
                                             width: 0.9,
                                           ),
                                           boxShadow: [
                                             BoxShadow(
-                                              color: p.shadow.withValues(
-                                                alpha: 0.08,
+                                              color: activeTint.withValues(
+                                                alpha: 0.22,
                                               ),
-                                              blurRadius: 10,
-                                              offset: const Offset(0, 2),
+                                              blurRadius: 12,
+                                              offset: const Offset(0, 3),
                                               spreadRadius: -2,
-                                            ),
-                                            BoxShadow(
-                                              color: p.shadow.withValues(
-                                                alpha: 0.03,
-                                              ),
-                                              blurRadius: 2,
-                                              offset: const Offset(0, 1),
                                             ),
                                           ],
                                         ),

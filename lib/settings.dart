@@ -6,6 +6,260 @@ import 'haptics.dart';
 import 'model.dart';
 import 'motion.dart';
 
+/// Helper to rename a batch across settings and all existing applications.
+Future<String?> renameBatch(
+  BuildContext context,
+  WidgetRef ref,
+  String oldName,
+) async {
+  final opts = ref.read(settings);
+  final all = batchNames(opts);
+  final archived = List<String>.from(opts['past'] ?? ['2026 秋招']);
+  final rows = ref.read(board);
+  final store = ref.read(settings.notifier);
+
+  final renamed = await input(context, '修改批次名称', oldName, '如 2027 秋招');
+  if (!context.mounted ||
+      renamed == null ||
+      renamed.isEmpty ||
+      renamed == oldName) {
+    return null;
+  }
+  if (all.contains(renamed) || renamed == '全部批次') {
+    Haptics.error();
+    notice(context, '批次名称已存在');
+    return null;
+  }
+  final nextBatches = [for (final b in all) b == oldName ? renamed : b];
+  final nextArchived = [for (final b in archived) b == oldName ? renamed : b];
+  final updatedRows = [
+    for (final a in rows)
+      a.batch == oldName
+          ? a.editBasics(
+              company: a.company,
+              role: a.role,
+              city: a.city,
+              batch: renamed,
+              info: a.info,
+            )
+          : a,
+  ];
+  await store.put('batches', nextBatches);
+  await store.put('past', nextArchived);
+  if (opts['current'] == oldName) {
+    await store.put('current', renamed);
+  }
+  await ref.read(board.notifier).replace(updatedRows);
+  Haptics.success();
+  return renamed;
+}
+
+/// Helper to create a new batch and persist it.
+Future<String?> createBatch(BuildContext context, WidgetRef ref) async {
+  final opts = ref.read(settings);
+  final all = batchNames(opts);
+  final name = await input(context, '新增批次', '', '如 2027 秋招');
+  if (!context.mounted || name == null || name.isEmpty) return null;
+  if (all.contains(name) || name == '全部批次') {
+    Haptics.error();
+    notice(context, '批次名称已存在');
+    return null;
+  }
+  await ref.read(settings.notifier).put('batches', [name, ...all]);
+  Haptics.success();
+  return name;
+}
+
+/// Rich bottom sheet for selecting, creating, and editing job-search batches inline.
+Future<String?> pickBatch(
+  BuildContext context,
+  WidgetRef ref,
+  String current, {
+  bool includeAll = false,
+}) => showModalBottomSheet<String>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (ctx) => Consumer(
+    builder: (ctx, sheetRef, _) {
+      final p = paletteOf(ctx);
+      final opts = sheetRef.watch(settings);
+      final all = batchNames(opts);
+      final archived = List<String>.from(opts['past'] ?? ['2026 秋招']);
+      final activeList = all.where((b) => !archived.contains(b)).toList();
+      final rows = sheetRef.watch(board);
+
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 4),
+                      child: Text(
+                        '求职批次',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.3,
+                          color: p.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    icon: const Icon(Icons.tune_rounded, size: 17),
+                    label: const Text('管理全部'),
+                    onPressed: () async {
+                      Haptics.tick();
+                      Navigator.pop(ctx);
+                      final chosen = await pushPage<String>(
+                        context,
+                        BatchesPage(current),
+                      );
+                      if (chosen != null) {
+                        await ref.read(settings.notifier).put('current', chosen);
+                      }
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(ctx).height * 0.45,
+                ),
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    if (includeAll)
+                      ListTile(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        tileColor: current == '全部批次'
+                            ? p.dopamineBlueSoft
+                            : null,
+                        leading: Icon(
+                          current == '全部批次'
+                              ? Icons.check_circle_rounded
+                              : Icons.all_inclusive_rounded,
+                          color: current == '全部批次'
+                              ? p.dopamineBlueInk
+                              : p.textSecondary,
+                        ),
+                        title: Text(
+                          '全部批次',
+                          style: TextStyle(
+                            fontWeight: current == '全部批次'
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: p.textPrimary,
+                          ),
+                        ),
+                        onTap: () {
+                          Haptics.tap();
+                          Navigator.pop(ctx, '全部批次');
+                        },
+                      ),
+                    for (final (idx, name) in activeList.indexed)
+                      Builder(
+                        builder: (context) {
+                          final selected = current == name;
+                          final dot = Color(
+                            dopamineColors[idx % dopamineColors.length],
+                          );
+                          final count = rows
+                              .where((a) => a.batch == name && a.visible)
+                              .length;
+                          return ListTile(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            tileColor: selected
+                                ? dot.withValues(alpha: 0.18)
+                                : null,
+                            leading: Icon(
+                              selected
+                                  ? Icons.check_circle_rounded
+                                  : Icons.calendar_month_outlined,
+                              color: selected ? legibleInkOf(dot) : dot,
+                            ),
+                            title: Text(
+                              name,
+                              style: TextStyle(
+                                fontWeight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                                color: p.textPrimary,
+                              ),
+                            ),
+                            subtitle: Text(
+                              '$count 条投递',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: p.textSecondary,
+                              ),
+                            ),
+                            trailing: IconButton(
+                              tooltip: '修改批次',
+                              icon: Icon(
+                                Icons.edit_outlined,
+                                size: 19,
+                                color: p.textSecondary,
+                              ),
+                              onPressed: () async {
+                                Haptics.tick();
+                                final renamed = await renameBatch(
+                                  ctx,
+                                  sheetRef,
+                                  name,
+                                );
+                                if (renamed != null &&
+                                    selected &&
+                                    ctx.mounted) {
+                                  Navigator.pop(ctx, renamed);
+                                }
+                              },
+                            ),
+                            onTap: () {
+                              Haptics.tap();
+                              Navigator.pop(ctx, name);
+                            },
+                          );
+                        },
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              PressScale(
+                scale: 0.97,
+                haptic: true,
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.add_rounded, size: 20),
+                  label: const Text('新增批次'),
+                  onPressed: () async {
+                    final created = await createBatch(ctx, sheetRef);
+                    if (created != null && ctx.mounted) {
+                      Navigator.pop(ctx, created);
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  ),
+);
+
 class BatchesPage extends ConsumerWidget {
   final String current;
   const BatchesPage(this.current, {super.key});
@@ -58,48 +312,7 @@ class BatchesPage extends ConsumerWidget {
                       color: p.textSecondary,
                     ),
                     onPressed: () async {
-                      final renamed = await input(
-                        context,
-                        '重命名批次',
-                        name,
-                        '如 2027 秋招',
-                      );
-                      if (!context.mounted ||
-                          renamed == null ||
-                          renamed.isEmpty ||
-                          renamed == name) {
-                        return;
-                      }
-                      if (all.contains(renamed) || renamed == '全部批次') {
-                        Haptics.error();
-                        notice(context, '批次名称已存在');
-                        return;
-                      }
-                      final nextBatches = [
-                        for (final b in all) b == name ? renamed : b,
-                      ];
-                      final nextArchived = [
-                        for (final b in archived) b == name ? renamed : b,
-                      ];
-                      final updatedRows = [
-                        for (final a in rows)
-                          a.batch == name
-                              ? a.editBasics(
-                                  company: a.company,
-                                  role: a.role,
-                                  city: a.city,
-                                  batch: renamed,
-                                  info: a.info,
-                                )
-                              : a,
-                      ];
-                      await store.put('batches', nextBatches);
-                      await store.put('past', nextArchived);
-                      if (opts['current'] == name) {
-                        await store.put('current', renamed);
-                      }
-                      await ref.read(board.notifier).replace(updatedRows);
-                      Haptics.success();
+                      await renameBatch(context, ref, name);
                     },
                   ),
                   IconButton(
@@ -125,22 +338,53 @@ class BatchesPage extends ConsumerWidget {
                       store.put('past', archived);
                     },
                   ),
+                  if (past || all.where((n) => !archived.contains(n)).length > 1)
+                    IconButton(
+                      tooltip: '删除批次',
+                      icon: Icon(
+                        Icons.delete_outline_rounded,
+                        size: 19,
+                        color: p.danger.withValues(alpha: 0.85),
+                      ),
+                      onPressed: () async {
+                        final count = rows
+                            .where((a) => a.batch == name && a.visible)
+                            .length;
+                        if (count > 0) {
+                          Haptics.error();
+                          notice(context, '该批次下还有 $count 条投递，可先归档或修改名称');
+                          return;
+                        }
+                        final ok = await confirmDialog(
+                          context,
+                          title: '删除批次',
+                          message: '确定删除空批次「$name」吗？',
+                          confirmLabel: '删除',
+                          destructive: true,
+                        );
+                        if (!ok || !context.mounted) return;
+                        final nextBatches = all
+                            .where((b) => b != name)
+                            .toList();
+                        final nextArchived = archived
+                            .where((b) => b != name)
+                            .toList();
+                        await store.put('batches', nextBatches);
+                        await store.put('past', nextArchived);
+                        if (opts['current'] == name && nextBatches.isNotEmpty) {
+                          await store.put('current', nextBatches.first);
+                        }
+                        Haptics.warning();
+                      },
+                    ),
                 ],
               ),
             ),
         ]),
       ],
       primary('＋ 新增批次', () async {
-        final name = await input(context, '新增批次', '', '如 2027 秋招');
-        if (!context.mounted || name == null || name.isEmpty) return;
-        if (all.contains(name) || name == '全部批次') {
-          Haptics.error();
-          notice(context, '批次名称已存在');
-          return;
-        }
-        await store.put('batches', [name, ...all]);
-        Haptics.success();
-        if (context.mounted) Navigator.pop(context, name);
+        final name = await createBatch(context, ref);
+        if (name != null && context.mounted) Navigator.pop(context, name);
       }),
     ], subtitle: '点按切换当前默认批次');
   }
@@ -176,7 +420,6 @@ class _BoardSettingsState extends ConsumerState<BoardSettings> {
         },
         itemBuilder: (c, i) {
           final name = names[i], open = expanded == name;
-          final dot = stageColorOf(p, name);
           final ids = [
             for (final (index, item) in items.indexed)
               if (item['group'] == name) index,
@@ -194,15 +437,6 @@ class _BoardSettingsState extends ConsumerState<BoardSettings> {
                     ),
                     title: Row(
                       children: [
-                        Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: dot,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 11),
                         Expanded(
                           child: Text(
                             name,
@@ -252,11 +486,6 @@ class _BoardSettingsState extends ConsumerState<BoardSettings> {
                             },
                             itemBuilder: (context, n) {
                               final index = ids[n], s = items[index];
-                              final statusColor = statusColorFromIndex(
-                                p,
-                                s['color'] as int?,
-                                name,
-                              );
                               return ListTile(
                                 key: ValueKey(s['name']),
                                 leading: ReorderableDragStartListener(
@@ -266,29 +495,14 @@ class _BoardSettingsState extends ConsumerState<BoardSettings> {
                                     color: p.textTertiary,
                                   ),
                                 ),
-                                title: Row(
-                                  children: [
-                                    Container(
-                                      width: 9,
-                                      height: 9,
-                                      decoration: BoxDecoration(
-                                        color: statusColor,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        s['name'],
-                                        style: TextStyle(
-                                          color: s['off'] == true
-                                              ? p.textTertiary
-                                              : p.textPrimary,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                                title: Text(
+                                  s['name'],
+                                  style: TextStyle(
+                                    color: s['off'] == true
+                                        ? p.textTertiary
+                                        : p.textPrimary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                                 subtitle: s['off'] == true
                                     ? Text(
