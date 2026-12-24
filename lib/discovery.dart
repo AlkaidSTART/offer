@@ -79,10 +79,10 @@ class _PrefsState extends ConsumerState<PreferencesPage> {
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: p.accentSoft,
-                borderRadius: BorderRadius.circular(10),
+                color: p.track,
+                borderRadius: BorderRadius.circular(9),
               ),
-              child: Icon(Icons.money_off_csred_outlined, color: p.accent, size: 18),
+              child: Icon(Icons.money_off_csred_outlined, color: p.textPrimary, size: 17.5),
             ),
             title: Text(
               '保留薪资未知岗位',

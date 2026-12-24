@@ -1,17 +1,122 @@
-# offer
+# Offer
 
-A new Flutter project.
+一款面向个人求职者的开源求职进度与岗位管理应用（Android / iOS，基于 Flutter）。
 
-## Getting Started
+**本地优先 · 无需注册 · 无广告 · 无埋点** — 帮你把每一次投递、每一轮面试、每一个 Offer 都理得清清楚楚。
 
-This project is a starting point for a Flutter application.
+[产品需求](docs/PRD.md) · [技术架构](docs/architecture.md) · [组件复用清单](docs/components.md) · [采集规则](docs/collection.md) · [候选来源](docs/sources.md) · [原型总览](原型/index.html)
 
-A few resources to get you started if this is your first Flutter project:
+## 界面预览
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+以下为设计原型截图（展示数据为示例数据）：
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+| 进度（看板与追踪） | 发现（岗位与偏好） | 管理（统计与设置） |
+| :---: | :---: | :---: |
+| <img src="原型/进度.png" width="240" alt="进度页原型" /> | <img src="原型/发现.png" width="240" alt="发现页原型" /> | <img src="原型/管理.png" width="240" alt="管理页原型" /> |
+
+## 为什么做 Offer？
+
+校招、实习或社招期间同时投递几十家公司时，表格容易乱、群消息容易漏、面试时间容易记混。Offer 专注解决个人求职中最常遇到的几件事：
+
+- **记下来**：只需填公司名即可快速建卡，同一家公司投多个岗位、同一岗位跨批次重投都能独立追踪。
+- **跟得住**：每条投递都有完整的时间线，长按拖拽或点按即可推进阶段，面试日程可一键写入系统日历。
+- **看得清**：自动按批次或全部汇总漏斗转化率，笔试、面试、终面、Offer 进展一目了然。
+- **带得走**：所有数据存在本机，支持 JSON 完整备份恢复和 CSV 表格迁移，换机不怕丢。
+
+## 功能详解
+
+### 一、进度看板（追踪每一次投递）
+
+- **多批次独立管理**：支持同时维护多个活跃求职批次（如 `2027 春招`、`日常实习`、`2026 秋招`），在首页可按单个批次或「全部批次」切换查看。
+- **六阶段默认看板**：内置 `待投递`、`已投递`、`笔试`、`面试中`、`Offer`、`已结束` 分组，可展开/折叠查看，也支持点击阶段聚焦查看该阶段列表。
+- **常驻搜索与筛选**：支持按公司名、岗位名跨分组实时搜索，并可叠加招聘类型筛选。
+- **拖拽推进进度**：长按投递卡片拖至目标阶段即可弹出进展更新表单；**保存才生效，取消直接回原位**，避免误操作。也支持点按按钮更新。
+- **卡片关键信息**：直观展示公司图标、岗位名称、当前轮次/状态、即将到来的面试时间或已等待反馈的天数。
+- **完整事件时间线**：点开任意卡片即可查看从投递到当前的所有节点，支持补录/更新进展、修改基础信息、删除单个历史节点。
+- **系统日历提醒**：移动端支持一键将预约的笔面试加入系统日历（自动预填公司、岗位、轮次与时间）；即使取消或日历不可用，也不会影响进度保存。
+- **归档与回收站**：可随时归档已结束但想留作统计的投递；误删记录会进入回收站保留 **30 天**，到期前可一键恢复。
+
+### 二、发现与偏好（管理机会与官方入口）
+
+- **推荐与全部视图**：支持在「推荐」与「全部」视图之间切换，配合关键词搜索与筛选条件浏览岗位。
+- **细粒度求职偏好**：全部选填，支持配置求职类型、目标城市、岗位方向、技术关键词、学历、毕业年份、关注公司、屏蔽公司、排除关键词与薪资范围。
+- **岗位详情、快照与收藏**：支持收藏心仪岗位、查看岗位详情及本地保存的岗位快照，并可通过 `https` 安全校验一键跳转官网投递。
+- **招聘公告独立展示**：提供独立的招聘公告浏览与搜索页，与具体岗位列表分离。
+- **常用官网快捷入口**：内置字节跳动、腾讯 / 微信、小米、网易等官方招聘站点入口，方便手动查看。
+
+> **当前进度说明**：独立的每日公开岗位采集服务（`offer-data`）尚在规划与验证中，当前版本「发现」页的岗位目录为空列表占位；完整采集规则与候选来源见 [采集规则](docs/collection.md) 和 [候选来源](docs/sources.md)。
+
+### 三、管理中心（统计、自定义与数据安全）
+
+- **快捷操作与最近更新**：集中提供「新增投递」「更新进度」入口，并展示最近有进展的投递记录，方便快速跟进。
+- **求职批次管理**：支持新增、重命名、归档与切换当前求职批次；重命名批次会自动同步更新名下所有投递记录。
+- **看板与状态自定义**：
+  - 看板分组与分组内的具体状态（如一面、二面、HR 面等）均支持新增、排序、编辑、改色与删除。
+  - 自定义状态可映射到统计分类（如笔试、面试中、终面、Offer 等），改名不会影响历史统计口径。
+- **求职统计漏斗**：支持按「全部批次」或指定批次查看：
+  - **核心总览**：已投公司、已投岗位、累计投递、获得 Offer。
+  - **阶段转化漏斗**：可视化展示 `笔试` → `面试中` → `终面` → `Offer` 的数量与占比。
+  - **关键转化率**：笔试进入率、面试邀请率、终面进入率、Offer 获取率。
+  - 统计规则：`待投递` 不计入已投；`已归档` 记录仍保留统计；回收站记录排除出统计。
+- **数据导入与导出**：
+  - **JSON 完整备份**：包含全部投递记录、历史时间线事件、批次与看板自定义配置、收藏列表及未过期回收站记录，适合完整备份与换机恢复。
+  - **CSV 表格迁移**：导出当前可见记录的最新状态，方便用 Excel / Numbers 查看；导出时自动转义 `= + - @` 前缀，防范表格公式注入。
+  - **安全导入预览**：导入前先解析校验，预览**新增项、冲突项及错误行号**，确认后再写入，不会静默覆盖已有数据。
+- **已归档投递与回收站**：统一查看归档记录与回收站内容，支持恢复、取消归档或手动清空回收站（30 天后过期记录自动清理）。
+
+### 四、视觉与交互体验
+
+- **两种外观主题**：内置 `明亮`、`暖纸` 两种浅色主题模式，可在「管理 → 外观主题」中随时切换。
+- **液态玻璃视觉**：采用薄荷绿液态玻璃风格（`AppPalette` 集中管理色彩与对比度），底部配有平滑切换动画的 `LiquidTabBar`。
+- **细节反馈**：获得 Offer 时触发庆祝彩带动画，支持可开关的触感反馈（Haptics），并为知名公司内置本地 SVG 品牌图标（字节跳动、微信、小米、网易），其他公司使用稳定色块兜底。
+- **首次使用引导**：新安装启动提供简洁的引导页，帮助快速选定当前求职批次或直接导入已有备份。
+
+## 隐私与安全
+
+- **纯本地存储**：个人投递记录、备注、收藏和求职偏好均保存在设备本地，无账号体系，不上传个人数据到任何服务器。
+- **不存简历文件**：仅记录投递元信息与备注，降低敏感文件泄露风险。
+- **备份提醒**：导出的 JSON / CSV 文件为明文个人信息，请妥善保管并及时清理临时文件。
+
+## 开发与构建
+
+### 环境与运行
+
+当前本机验证基线：Flutter `3.50.1`（`stable`）、Dart `^3.14.0`。
+
+```bash
+flutter pub get      # 安装依赖
+flutter run          # 运行应用
+flutter analyze      # 静态分析
+flutter test         # 运行测试
+```
+
+### 技术栈与当前实现
+
+- **UI 与动效**：`material_ui`、`cupertino_ui`、`flutter_svg`、`flutter_animate`、`animations`、`confetti`
+- **状态与路由**：`flutter_riverpod`、`go_router`
+- **本地存储**：当前使用 `shared_preferences` 持久化个人数据与配置（`drift` / SQLite 已在依赖中声明，用于后续结构化数据库迁移）
+- **工具与系统集成**：`add_2_calendar`、`url_launcher`、`csv`、`file_selector`、`share_plus`、`vibration`
+
+### 目录速览
+
+```text
+lib/        # main.dart、model.dart、details.dart、discovery.dart、settings.dart、transfer.dart、welcome.dart、glass.dart、motion.dart、haptics.dart
+assets/     # 品牌 SVG 图标与装饰资源
+docs/       # PRD、技术架构、组件清单、采集方案与候选来源
+test/       # 单元与组件测试
+原型/       # 界面原型图与总览页面
+.github/    # Android APK / iOS IPA 构建与 Release 工作流
+```
+
+### 打包与 CI/CD
+
+```bash
+flutter build apk --release              # Android Release APK
+flutter build ios --release --no-codesign # iOS 未签名构建
+```
+
+仓库已配置 [.github/workflows/build-release.yml](.github/workflows/build-release.yml)，推送到 `main` 或手动触发时自动构建 Android APK（需配置 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_PASSWORD`、`ANDROID_KEY_ALIAS`）与 iOS IPA（配置 `IOS_P12_BASE64`、`IOS_P12_PASSWORD`、`IOS_PROVISION_PROFILE_BASE64`、`IOS_TEAM_ID` 时签名，可选 `IOS_EXPORT_METHOD` 默认 `ad-hoc`，未配置时构建未签名 IPA），并发布 GitHub Release。
+
+## 许可证
+
+本项目基于 [MIT License](LICENSE) 开源。

@@ -25,21 +25,16 @@ void main() {
     expect(plan.saved, contains('美团|产品经理|北京|校招'));
   });
 
-  testWidgets('四大主题色板解析与首屏焦点卡、重复提示、撤销归档、编辑信息正常', (t) async {
+  testWidgets('浅色主题色板解析与首屏焦点卡、重复提示、撤销归档、编辑信息正常', (t) async {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);
 
-    expect(
-      AppPalette.resolve(AppThemeMode.system, Brightness.dark).isDark,
-      isTrue,
-    );
-    expect(
-      AppPalette.resolve(AppThemeMode.system, Brightness.light).isDark,
-      isFalse,
-    );
-    expect(AppPalette.resolve(AppThemeMode.cream, Brightness.light).mode, AppThemeMode.cream);
+    expect(AppThemeMode.fromKey('dark'), AppThemeMode.light);
+    expect(AppThemeMode.fromKey('system'), AppThemeMode.light);
+    expect(AppPalette.resolve(AppThemeMode.light).mode, AppThemeMode.light);
+    expect(AppPalette.resolve(AppThemeMode.cream).mode, AppThemeMode.cream);
 
     final tomorrow = DateTime.now().add(const Duration(days: 1));
     final scheduled = DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 14, 0);
@@ -76,8 +71,24 @@ void main() {
 
     // 焦点卡显示即将到来的面试安排
     expect(find.textContaining('下一场安排'), findsOneWidget);
-    // 首字头像渲染
-    expect(find.text('美'), findsOneWidget);
+    // 默认公司图标渲染
+    expect(find.byIcon(Icons.business_rounded), findsOneWidget);
+    // 卡片右侧快捷编辑按钮存在，且可直接修改公司名/岗位而不产生虚假进展节点
+    expect(find.byTooltip('编辑'), findsOneWidget);
+    await t.tap(find.byTooltip('编辑'));
+    await t.pumpAndSettle();
+    expect(find.text('编辑投递'), findsOneWidget);
+    expect(find.text('公司名称 *'), findsOneWidget);
+    await t.enterText(find.widgetWithText(TextField, '美团'), '美团优选');
+    await t.ensureVisible(find.text('保存进展'));
+    await t.tap(find.text('保存进展'));
+    await t.pumpAndSettle();
+    expect(container.read(board).first.company, '美团优选');
+    expect(container.read(board).first.events, hasLength(1));
+
+    // 恢复原名以便后续断言
+    await container.read(board.notifier).save(app, container.read(board).first);
+    await t.pumpAndSettle();
 
     // 归档后支持撤销，且 SnackBar 不遮挡底栏
     await t.tap(find.text('美团').first);

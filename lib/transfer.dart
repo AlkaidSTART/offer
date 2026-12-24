@@ -183,13 +183,13 @@ class TransferPage extends ConsumerWidget {
         width: 34,
         height: 34,
         decoration: BoxDecoration(
-          color: p.accentSoft,
-          borderRadius: BorderRadius.circular(10),
+          color: p.track,
+          borderRadius: BorderRadius.circular(9),
         ),
         child: Icon(
           json ? Icons.data_object_rounded : Icons.table_chart_outlined,
-          color: p.accent,
-          size: 19,
+          color: p.textPrimary,
+          size: 18.5,
         ),
       ),
       title: Text(

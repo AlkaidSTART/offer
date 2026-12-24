@@ -10,38 +10,38 @@ import 'haptics.dart';
 import 'model.dart';
 import 'motion.dart';
 
-// Unified "Calm Jade & Warm Mist" fallback tokens.
+// Gentle Swiss Minimalism + Liquid Glass fallback tokens.
 // Prefer `paletteOf(context)` everywhere in widgets.
-const mint = Color(0xffd6f0e8),
-    ink = Color(0xff0d5650),
-    green = Color(0xff0f766e),
-    muted = Color(0xff526661),
-    headingInk = Color(0xff122320);
+const mint = Color(0xffe2e5eb),
+    ink = Color(0xff2c2f36),
+    green = Color(0xff4e74a8),
+    muted = Color(0xff6e727b),
+    headingInk = Color(0xff2c2f36);
 
 enum AppThemeMode {
-  system('system', '跟随系统'),
   light('light', '明亮'),
-  cream('cream', '暖纸'),
-  dark('dark', '深色');
+  cream('cream', '暖纸');
 
   final String key;
   final String label;
   const AppThemeMode(this.key, this.label);
 
   static AppThemeMode fromKey(String? raw) => switch (raw) {
-    'light' => AppThemeMode.light,
-    'dark' => AppThemeMode.dark,
     'cream' => AppThemeMode.cream,
-    _ => AppThemeMode.system,
+    _ => AppThemeMode.light,
   };
 }
 
 class AppPalette extends ThemeExtension<AppPalette> {
   final AppThemeMode mode;
-  final bool isDark;
   final Color bg;
+  final Color ambientTop;
+  final Color ambientBottom;
   final Color cardTop;
   final Color cardBottom;
+  final Color glassRimTop;
+  final Color glassRimBottom;
+  final Color glassHighlight;
   final Color elevated;
   final Color border;
   final Color divider;
@@ -68,7 +68,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color navIndicatorBorder;
   final Color navActiveFg;
   final Color navInactiveFg;
-  // Semantic stage & feedback colors (single source of truth)
+  // Restrained Swiss micro-signal semantic colors
   final Color stagePending;
   final Color stageApplied;
   final Color stageWritten;
@@ -84,10 +84,14 @@ class AppPalette extends ThemeExtension<AppPalette> {
 
   const AppPalette({
     required this.mode,
-    required this.isDark,
     required this.bg,
+    required this.ambientTop,
+    required this.ambientBottom,
     required this.cardTop,
     required this.cardBottom,
+    required this.glassRimTop,
+    required this.glassRimBottom,
+    required this.glassHighlight,
     required this.elevated,
     required this.border,
     required this.divider,
@@ -128,157 +132,114 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.success,
   });
 
+  // 瑞士极简 · 柔雾玻璃 (Soft Swiss Light)
   static const light = AppPalette(
     mode: AppThemeMode.light,
-    isDark: false,
-    bg: Color(0xfff1f5f3),
-    cardTop: Color(0xffffffff),
-    cardBottom: Color(0xfffbfdfd),
-    elevated: Color(0xffffffff),
-    border: Color(0x140e2a24),
-    divider: Color(0x100e2a24),
-    shadow: Color(0x0d0e2a24),
-    textPrimary: Color(0xff122320),
-    textSecondary: Color(0xff526661),
-    textTertiary: Color(0xff849691),
-    accent: Color(0xff0f766e),
-    accentSoft: Color(0xffd6f0e8),
-    accentInk: Color(0xff0d5650),
-    primaryBg: Color(0xff0f766e),
-    primaryFg: Color(0xffffffff),
-    pillSelectedBg: Color(0xffd6f0e8),
-    pillSelectedFg: Color(0xff0d5650),
-    pillBg: Color(0xe6ffffff),
-    pillBorder: Color(0x140e2a24),
-    pillFg: Color(0xff425752),
-    track: Color(0xffe6ecea),
-    navTop: Color(0xe8eef3f1),
-    navBottom: Color(0xdce5ece9),
-    navBorder: Color(0x160e2a24),
-    navIndicatorTop: Color(0xffffffff),
-    navIndicatorBottom: Color(0xebf7fbfa),
-    navIndicatorBorder: Color(0xffffffff),
-    navActiveFg: Color(0xff0d5650),
-    navInactiveFg: Color(0xff5c706b),
-    stagePending: Color(0xffc97a10),
-    stageApplied: Color(0xff3b6fa0),
-    stageWritten: Color(0xff6d5bd0),
-    stageInterview: Color(0xff0f766e),
-    stageOffer: Color(0xff059669),
-    stageOfferSoft: Color(0xffd1fae5),
-    stageEnded: Color(0xff7c8b87),
-    warning: Color(0xffb4690e),
-    warningSoft: Color(0xfffef3dd),
-    danger: Color(0xffc43c4b),
-    dangerSoft: Color(0xfffdecee),
-    success: Color(0xff059669),
+    bg: Color(0xfff4f4f2),
+    ambientTop: Color(0x146e88b5),
+    ambientBottom: Color(0x106a7280),
+    cardTop: Color(0xe6ffffff),
+    cardBottom: Color(0xccf5f6f8),
+    glassRimTop: Color(0xebffffff),
+    glassRimBottom: Color(0x092c2f36),
+    glassHighlight: Color(0xccffffff),
+    elevated: Color(0xf8fbfbfc),
+    border: Color(0x0a2c2f36),
+    divider: Color(0x0c2c2f36),
+    shadow: Color(0x0b2c2f36),
+    textPrimary: Color(0xff2c2f36),
+    textSecondary: Color(0xff6e727b),
+    textTertiary: Color(0xff9ea2aa),
+    accent: Color(0xff3f444d),
+    accentSoft: Color(0xffe4e7ec),
+    accentInk: Color(0xff2c2f36),
+    primaryBg: Color(0xff3c4048),
+    primaryFg: Color(0xfffafafb),
+    pillSelectedBg: Color(0xffe2e5eb),
+    pillSelectedFg: Color(0xff252830),
+    pillBg: Color(0xbaffffff),
+    pillBorder: Color(0x122c2f36),
+    pillFg: Color(0xff5f636c),
+    track: Color(0x0f2c2f36),
+    navTop: Color(0xa6ffffff),
+    navBottom: Color(0x82eceef1),
+    navBorder: Color(0xd6ffffff),
+    navIndicatorTop: Color(0xf5ffffff),
+    navIndicatorBottom: Color(0xd4f4f5f7),
+    navIndicatorBorder: Color(0xf2ffffff),
+    navActiveFg: Color(0xff2c2f36),
+    navInactiveFg: Color(0xff777b85),
+    stagePending: Color(0xffb88b4e),
+    stageApplied: Color(0xff6a7b8e),
+    stageWritten: Color(0xff7b72ad),
+    stageInterview: Color(0xff4e74a8),
+    stageOffer: Color(0xff458e72),
+    stageOfferSoft: Color(0xe8eef6f2),
+    stageEnded: Color(0xff9aa0a8),
+    warning: Color(0xffb08040),
+    warningSoft: Color(0xe6f8f3e9),
+    danger: Color(0xffbe5b53),
+    dangerSoft: Color(0xe6f9efee),
+    success: Color(0xff458e72),
   );
 
+  // 瑞士印刷 · 温润纸感 (Soft Archival Paper)
   static const cream = AppPalette(
     mode: AppThemeMode.cream,
-    isDark: false,
-    bg: Color(0xfff4efe6),
-    cardTop: Color(0xfffffdf8),
-    cardBottom: Color(0xfffaf6ed),
-    elevated: Color(0xfffffdf8),
-    border: Color(0x185c4a34),
-    divider: Color(0x135c4a34),
-    shadow: Color(0x0e4a3824),
-    textPrimary: Color(0xff2a231b),
-    textSecondary: Color(0xff6e6152),
-    textTertiary: Color(0xff9a8d7d),
-    accent: Color(0xff1e6b60),
-    accentSoft: Color(0xffdfece5),
-    accentInk: Color(0xff164e46),
-    primaryBg: Color(0xff1e6b60),
-    primaryFg: Color(0xfffffdf8),
-    pillSelectedBg: Color(0xffdfece5),
-    pillSelectedFg: Color(0xff164e46),
-    pillBg: Color(0xe6fffdf8),
-    pillBorder: Color(0x165c4a34),
-    pillFg: Color(0xff564a3d),
-    track: Color(0xffe9e2d4),
-    navTop: Color(0xe8eee8db),
-    navBottom: Color(0xdce5decb),
-    navBorder: Color(0x195c4a34),
-    navIndicatorTop: Color(0xfffffdf8),
-    navIndicatorBottom: Color(0xfff5f1e7),
-    navIndicatorBorder: Color(0xf0ffffff),
-    navActiveFg: Color(0xff164e46),
-    navInactiveFg: Color(0xff746757),
-    stagePending: Color(0xffbd7214),
-    stageApplied: Color(0xff3c678f),
-    stageWritten: Color(0xff6856b8),
-    stageInterview: Color(0xff1e6b60),
-    stageOffer: Color(0xff1d7d57),
-    stageOfferSoft: Color(0xffdceee4),
-    stageEnded: Color(0xff84796c),
-    warning: Color(0xffa9630c),
-    warningSoft: Color(0xfff8ecd3),
-    danger: Color(0xffb83c48),
-    dangerSoft: Color(0xfff9e6e8),
-    success: Color(0xff1d7d57),
+    bg: Color(0xfff5f1ea),
+    ambientTop: Color(0x14a88f6c),
+    ambientBottom: Color(0x0f4d4338),
+    cardTop: Color(0xe8fffdf8),
+    cardBottom: Color(0xccf7f3ec),
+    glassRimTop: Color(0xf0fffefb),
+    glassRimBottom: Color(0x0a40382e),
+    glassHighlight: Color(0xd9fffefb),
+    elevated: Color(0xf8fffdf9),
+    border: Color(0x0b383028),
+    divider: Color(0x0d383028),
+    shadow: Color(0x0c383028),
+    textPrimary: Color(0xff332e27),
+    textSecondary: Color(0xff766f66),
+    textTertiary: Color(0xffa19a90),
+    accent: Color(0xff4a433a),
+    accentSoft: Color(0xffe7e1d6),
+    accentInk: Color(0xff2e2923),
+    primaryBg: Color(0xff453f37),
+    primaryFg: Color(0xfffdfbf7),
+    pillSelectedBg: Color(0xffe6e0d5),
+    pillSelectedFg: Color(0xff2e2923),
+    pillBg: Color(0xbafffdf8),
+    pillBorder: Color(0x12383028),
+    pillFg: Color(0xff635c53),
+    track: Color(0x10383028),
+    navTop: Color(0xa6fffdf8),
+    navBottom: Color(0x82ece6db),
+    navBorder: Color(0xd9fffdf9),
+    navIndicatorTop: Color(0xf7fffdf9),
+    navIndicatorBottom: Color(0xd4f4efe6),
+    navIndicatorBorder: Color(0xf2ffffff),
+    navActiveFg: Color(0xff2e2923),
+    navInactiveFg: Color(0xff7f786e),
+    stagePending: Color(0xffb28346),
+    stageApplied: Color(0xff6e7b88),
+    stageWritten: Color(0xff7b70a3),
+    stageInterview: Color(0xff5274a3),
+    stageOffer: Color(0xff4b876e),
+    stageOfferSoft: Color(0xe8eff5f0),
+    stageEnded: Color(0xff9c958b),
+    warning: Color(0xffa87a3d),
+    warningSoft: Color(0xe6f7f1e5),
+    danger: Color(0xffb85d54),
+    dangerSoft: Color(0xe6f8eeec),
+    success: Color(0xff4b876e),
   );
 
-  static const dark = AppPalette(
-    mode: AppThemeMode.dark,
-    isDark: true,
-    bg: Color(0xff0d1211),
-    cardTop: Color(0xff171f1d),
-    cardBottom: Color(0xff131a18),
-    elevated: Color(0xff1d2623),
-    border: Color(0x17ffffff),
-    divider: Color(0x11ffffff),
-    shadow: Color(0x61000000),
-    textPrimary: Color(0xffeaf1ef),
-    textSecondary: Color(0xff96aaa5),
-    textTertiary: Color(0xff637772),
-    accent: Color(0xff38d2b9),
-    accentSoft: Color(0xff15342f),
-    accentInk: Color(0xff7cf0dc),
-    primaryBg: Color(0xff2bb59f),
-    primaryFg: Color(0xff071916),
-    pillSelectedBg: Color(0xff183e38),
-    pillSelectedFg: Color(0xff7cf0dc),
-    pillBg: Color(0xff171f1d),
-    pillBorder: Color(0x15ffffff),
-    pillFg: Color(0xffbfd0cb),
-    track: Color(0xff222d2a),
-    navTop: Color(0xe61c2523),
-    navBottom: Color(0xdc141b19),
-    navBorder: Color(0x1cffffff),
-    navIndicatorTop: Color(0xff24332f),
-    navIndicatorBottom: Color(0xff1c2925),
-    navIndicatorBorder: Color(0x227cf0dc),
-    navActiveFg: Color(0xff7cf0dc),
-    navInactiveFg: Color(0xff849893),
-    stagePending: Color(0xfff0b254),
-    stageApplied: Color(0xff6ea8de),
-    stageWritten: Color(0xffa793f5),
-    stageInterview: Color(0xff38d2b9),
-    stageOffer: Color(0xff34d399),
-    stageOfferSoft: Color(0xff113328),
-    stageEnded: Color(0xff7b8e89),
-    warning: Color(0xfff0b254),
-    warningSoft: Color(0xff2f2514),
-    danger: Color(0xfff0737f),
-    dangerSoft: Color(0xff33191d),
-    success: Color(0xff34d399),
-  );
+  static AppPalette resolve(AppThemeMode mode) => switch (mode) {
+    AppThemeMode.cream => cream,
+    AppThemeMode.light => light,
+  };
 
-  static AppPalette resolve(AppThemeMode mode, Brightness systemBrightness) =>
-      switch (mode) {
-        AppThemeMode.light => light,
-        AppThemeMode.cream => cream,
-        AppThemeMode.dark => dark,
-        AppThemeMode.system =>
-          systemBrightness == Brightness.dark ? dark : light,
-      };
-
-  static AppPalette forMode(AppThemeMode mode) => resolve(
-    mode,
-    PlatformDispatcher.instance.platformBrightness,
-  );
+  static AppPalette forMode(AppThemeMode mode) => resolve(mode);
 
   @override
   AppPalette copyWith() => this;
@@ -289,40 +250,35 @@ class AppPalette extends ThemeExtension<AppPalette> {
 }
 
 AppPalette paletteOf(BuildContext c) =>
-    Theme.of(c).extension<AppPalette>() ??
-    (Theme.of(c).brightness == Brightness.dark
-        ? AppPalette.dark
-        : AppPalette.light);
+    Theme.of(c).extension<AppPalette>() ?? AppPalette.light;
 
-bool dark(BuildContext c) => paletteOf(c).isDark;
-
-// Refined muted company avatar palette (harmonizes with Calm Jade).
+// Soft mineral architectural palette for non-SVG company marks.
 const companyPalette = [
-  0xff0f766e,
-  0xff3b6fa0,
-  0xff475569,
-  0xff6d5bd0,
-  0xff0e7490,
-  0xff1d7d57,
-  0xffb4690e,
-  0xffc25938,
-  0xffb83c5f,
-  0xff5b609e,
-  0xff6e6152,
-  0xff2f6f8f,
+  0xff4a515c, // Soft Graphite
+  0xff5d6f82, // Mist Slate
+  0xff4e74a8, // Soft Steel Blue
+  0xff5e606b, // Cool Stone
+  0xff6c7885, // Fog Blue-Gray
+  0xff4b8779, // Soft Mineral Teal
+  0xff70737d, // Pewter
+  0xff966c58, // Muted Clay
+  0xff9c6371, // Dusty Rose-Plum
+  0xff6b699e, // Soft Slate Indigo
+  0xff787066, // Warm Taupe
+  0xff4f738a, // Muted Prussian
 ];
 
 // Single custom status color palette (shared across settings & board cards).
 const statusPalette = [
-  0xffc43c4b, // 0 Rose
-  0xffc97a10, // 1 Amber
-  0xffb89b2d, // 2 Ochre
-  0xff1d7d57, // 3 Emerald
-  0xff0f766e, // 4 Jade (default)
-  0xff3b6fa0, // 5 Slate Sky
-  0xff6d5bd0, // 6 Twilight Violet
-  0xff8b5a9f, // 7 Plum
-  0xff7c8b87, // 8 Mist Gray
+  0xffbe5b53, // 0 Muted Coral
+  0xffb88b4e, // 1 Sand Ochre
+  0xff9a8f5e, // 2 Soft Olive
+  0xff458e72, // 3 Sage Emerald
+  0xff4e74a8, // 4 Soft Steel Blue (default)
+  0xff6a7b8e, // 5 Mist Slate
+  0xff7b72ad, // 6 Dusty Indigo
+  0xff4a515c, // 7 Soft Graphite
+  0xff9aa0a8, // 8 Quiet Ash
 ];
 
 Color companyColorFor(String name, Map<String, dynamic> opts) {
@@ -350,24 +306,15 @@ Color stageColor(String name) => stageColorOf(AppPalette.light, name);
 
 Color stageSoftOf(AppPalette p, String name) {
   final c = stageColorOf(p, name);
-  return c.withValues(alpha: p.isDark ? 0.18 : 0.11);
+  return c.withValues(alpha: 0.08);
 }
 
 Color statusColorFromIndex(AppPalette p, int? index, String stageName) {
   if (index == null) return stageColorOf(p, stageName);
-  final raw = Color(statusPalette[index.abs() % statusPalette.length]);
-  if (!p.isDark) return raw;
-  final hsl = HSLColor.fromColor(raw);
-  return hsl.withLightness((hsl.lightness + 0.22).clamp(0.0, 0.80)).toColor();
+  return Color(statusPalette[index.abs() % statusPalette.length]);
 }
 
-String _companyGlyph(String name) {
-  final trimmed = name.trim();
-  if (trimmed.isEmpty) return '';
-  final ch = trimmed.characters.first;
-  return RegExp(r'[a-zA-Z]').hasMatch(ch) ? ch.toUpperCase() : ch;
-}
-
+/// Subtle architectural gallery lighting behind translucent Liquid Glass surfaces.
 class Surface extends StatelessWidget {
   final Widget child;
   const Surface(this.child, {super.key});
@@ -376,22 +323,112 @@ class Surface extends StatelessWidget {
     final p = paletteOf(context);
     return Scaffold(
       backgroundColor: p.bg,
-      body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 620),
-            child: child,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Ultra-restrained optical light pools so BackdropFilter refracts real depth.
+          Positioned(
+            top: -120,
+            right: -90,
+            child: IgnorePointer(
+              child: Container(
+                width: 340,
+                height: 340,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      p.ambientTop,
+                      p.ambientTop.withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
+          Positioned(
+            bottom: -110,
+            left: -80,
+            child: IgnorePointer(
+              child: Container(
+                width: 320,
+                height: 320,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      p.ambientBottom,
+                      p.ambientBottom.withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 620),
+                child: child,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
+/// Directional specular rim painter creating authentic curved Liquid Glass edges.
+class _GlassRimPainter extends CustomPainter {
+  final double radius;
+  final Color topColor;
+  final Color bottomColor;
+  final double strokeWidth;
+
+  const _GlassRimPainter({
+    required this.radius,
+    required this.topColor,
+    required this.bottomColor,
+    this.strokeWidth = 1.0,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(
+      rect.deflate(strokeWidth / 2),
+      Radius.circular((radius - strokeWidth / 2).clamp(0, radius)),
+    );
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          topColor,
+          topColor.withValues(alpha: topColor.a * 0.25),
+          bottomColor,
+        ],
+        stops: const [0.0, 0.42, 1.0],
+      ).createShader(rect);
+    canvas.drawRRect(rrect, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _GlassRimPainter old) =>
+      old.radius != radius ||
+      old.topColor != topColor ||
+      old.bottomColor != bottomColor ||
+      old.strokeWidth != strokeWidth;
+}
+
 BoxDecoration glassDecoration(
   BuildContext context, {
-  double radius = 20,
+  double radius = 22,
   Color? color,
   bool blur = false,
 }) {
@@ -402,16 +439,19 @@ BoxDecoration glassDecoration(
     gradient: color != null
         ? null
         : LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
             colors: blur
                 ? [
-                    p.cardTop.withValues(alpha: p.isDark ? 0.90 : 0.92),
-                    p.cardBottom.withValues(alpha: p.isDark ? 0.86 : 0.86),
+                    p.cardTop.withValues(alpha: 0.72),
+                    p.cardBottom.withValues(alpha: 0.56),
                   ]
                 : [p.cardTop, p.cardBottom],
           ),
-    border: Border.all(color: p.border, width: 0.9),
+    border: Border.all(
+      color: p.border,
+      width: 0.7,
+    ),
   );
 }
 
@@ -423,15 +463,16 @@ class Glass extends StatelessWidget {
   const Glass(
     this.child, {
     super.key,
-    this.radius = 20,
+    this.radius = 22,
     this.blur = false,
     this.color,
   });
   @override
   Widget build(BuildContext context) {
     final p = paletteOf(context);
+    final isSolidColor = color != null && color == p.primaryBg;
     final box = AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       decoration: glassDecoration(
         context,
@@ -441,32 +482,42 @@ class Glass extends StatelessWidget {
       ),
       child: Material(type: MaterialType.transparency, child: child),
     );
+    final content = isSolidColor
+        ? box
+        : CustomPaint(
+            foregroundPainter: _GlassRimPainter(
+              radius: radius,
+              topColor: p.glassRimTop,
+              bottomColor: p.glassRimBottom,
+              strokeWidth: 1.1,
+            ),
+            child: box,
+          );
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
         boxShadow: [
           BoxShadow(
             color: p.shadow,
-            blurRadius: p.isDark ? 16 : 18,
-            offset: const Offset(0, 6),
-            spreadRadius: -4,
+            blurRadius: 26,
+            offset: const Offset(0, 10),
+            spreadRadius: -8,
           ),
-          if (!p.isDark)
-            BoxShadow(
-              color: p.shadow.withValues(alpha: 0.03),
-              blurRadius: 3,
-              offset: const Offset(0, 1),
-            ),
+          BoxShadow(
+            color: p.shadow.withValues(alpha: p.shadow.a * 0.45),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
         ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
         child: blur
             ? BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                child: box,
+                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                child: content,
               )
-            : box,
+            : content,
       ),
     );
   }
@@ -494,27 +545,25 @@ class Logo extends ConsumerWidget {
           }[name];
     final p = paletteOf(context);
     final avatarColor = colorOverride ?? companyColorFor(name, opts);
-    final glyph = _companyGlyph(name);
-    final radius = size * 0.285;
+    final radius = size * 0.27;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        color: key != null
-            ? (p.isDark ? Colors.white.withValues(alpha: 0.92) : Colors.white)
-            : avatarColor,
+        color: key != null ? Colors.white : avatarColor,
         border: Border.all(
           color: key != null
               ? p.border
-              : Colors.white.withValues(alpha: p.isDark ? 0.14 : 0.24),
-          width: 0.8,
+              : Colors.white.withValues(alpha: 0.26),
+          width: 0.75,
         ),
         boxShadow: [
           BoxShadow(
             color: p.shadow,
-            blurRadius: 6,
-            offset: const Offset(0, 2),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+            spreadRadius: -2,
           ),
         ],
       ),
@@ -525,21 +574,11 @@ class Logo extends ConsumerWidget {
               child: SvgPicture.asset('assets/icons/$key.svg'),
             )
           : Center(
-              child: glyph.isEmpty
-                  ? Icon(
-                      Icons.business_rounded,
-                      color: Colors.white.withValues(alpha: 0.94),
-                      size: size * 0.50,
-                    )
-                  : Text(
-                      glyph,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: size * 0.43,
-                        height: 1,
-                      ),
-                    ),
+              child: Icon(
+                Icons.business_rounded,
+                color: Colors.white.withValues(alpha: 0.94),
+                size: size * 0.50,
+              ),
             ),
     );
   }
@@ -557,15 +596,14 @@ class StatusBadge extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) {
-    final p = paletteOf(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+      padding: const EdgeInsets.symmetric(horizontal: 8.5, vertical: 3.5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: p.isDark ? 0.18 : 0.11),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(
-          color: color.withValues(alpha: p.isDark ? 0.30 : 0.18),
-          width: 0.7,
+          color: color.withValues(alpha: 0.16),
+          width: 0.65,
         ),
       ),
       child: Row(
@@ -573,8 +611,8 @@ class StatusBadge extends StatelessWidget {
         children: [
           if (showDot) ...[
             Container(
-              width: 5.5,
-              height: 5.5,
+              width: 5,
+              height: 5,
               decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             ),
             const SizedBox(width: 5),
@@ -589,6 +627,7 @@ class StatusBadge extends StatelessWidget {
                 fontSize: 11.5,
                 color: color,
                 height: 1.1,
+                letterSpacing: 0.1,
               ),
             ),
           ),
@@ -621,6 +660,7 @@ class MiniTag extends StatelessWidget {
           fontWeight: FontWeight.w600,
           color: fg ?? p.textSecondary,
           height: 1.2,
+          letterSpacing: 0.15,
         ),
       ),
     );
@@ -638,8 +678,8 @@ Widget group(List<Widget> rows) => Builder(
               Divider(
                 indent: 68,
                 endIndent: 16,
-                height: 1,
-                thickness: 0.7,
+                height: 0.6,
+                thickness: 0.6,
                 color: p.divider,
               ),
             row,
@@ -664,12 +704,12 @@ Widget section(
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(4, 20, 6, 9),
+        padding: const EdgeInsets.fromLTRB(4, 22, 6, 9),
         child: Row(
           children: [
             Container(
-              width: 8,
-              height: 8,
+              width: 7,
+              height: 7,
               decoration: BoxDecoration(
                 color: resolvedDot,
                 shape: BoxShape.circle,
@@ -680,7 +720,7 @@ Widget section(
               child: Text(
                 title,
                 style: TextStyle(
-                  fontSize: 16.5,
+                  fontSize: 15.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.1,
                   color: p.textPrimary,
@@ -696,7 +736,7 @@ Widget section(
                 child: Icon(
                   Icons.keyboard_arrow_up_rounded,
                   color: p.textSecondary,
-                  size: 22,
+                  size: 21,
                 ),
               ),
           ],
@@ -710,7 +750,7 @@ Widget heading(String title, {String? subtitle, Widget? action}) => Builder(
   builder: (context) {
     final p = paletteOf(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 14, 2, 14),
+      padding: const EdgeInsets.fromLTRB(4, 16, 2, 16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -721,23 +761,25 @@ Widget heading(String title, {String? subtitle, Widget? action}) => Builder(
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 28,
+                    fontSize: 30,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: -0.6,
+                    letterSpacing: -0.9,
                     color: p.textPrimary,
-                    height: 1.15,
+                    height: 1.12,
                   ),
                 ),
                 if (subtitle != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 3),
+                    padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13.5,
+                        letterSpacing: 0.1,
                         color: p.textSecondary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
@@ -767,7 +809,7 @@ Widget pill(
     final bg = selected ? p.pillSelectedBg : p.pillBg;
     final fg = selected ? p.pillSelectedFg : p.pillFg;
     final border = selected
-        ? p.accent.withValues(alpha: p.isDark ? 0.35 : 0.20)
+        ? p.textPrimary.withValues(alpha: 0.14)
         : p.pillBorder;
     return PressScale(
       scale: 0.95,
@@ -778,7 +820,23 @@ Widget pill(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(40),
           color: bg,
-          border: Border.all(color: border, width: 0.8),
+          border: Border.all(color: border, width: selected ? 0.85 : 0.7),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: p.shadow.withValues(alpha: 0.06),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                    spreadRadius: -2,
+                  ),
+                ]
+              : [
+                  BoxShadow(
+                    color: p.glassHighlight.withValues(alpha: 0.40),
+                    blurRadius: 0,
+                    offset: const Offset(0, -0.5),
+                  ),
+                ],
         ),
         child: Material(
           type: MaterialType.transparency,
@@ -787,7 +845,7 @@ Widget pill(
             style: TextButton.styleFrom(
               foregroundColor: fg,
               minimumSize: const Size(48, 35),
-              padding: const EdgeInsets.symmetric(horizontal: 13),
+              padding: const EdgeInsets.symmetric(horizontal: 13.5),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               shape: const StadiumBorder(),
             ),
@@ -796,8 +854,8 @@ Widget pill(
               children: [
                 if (dotColor != null) ...[
                   Container(
-                    width: 6,
-                    height: 6,
+                    width: 5.5,
+                    height: 5.5,
                     decoration: BoxDecoration(
                       color: dotColor,
                       shape: BoxShape.circle,
@@ -811,15 +869,16 @@ Widget pill(
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      letterSpacing: 0.05,
+                      fontSize: 12.5,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      letterSpacing: 0.15,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
                 if (icon != null) ...[
                   const SizedBox(width: 2),
-                  Icon(icon, size: 16),
+                  Icon(icon, size: 15.5),
                 ],
               ],
             ),
@@ -835,7 +894,7 @@ Widget back() => const Align(
   child: PressScale(
     scale: 0.93,
     haptic: true,
-    child: Glass(BackButton(), radius: 30),
+    child: Glass(BackButton(), radius: 30, blur: true),
   ),
 );
 
@@ -860,6 +919,7 @@ Future<String?> choose(
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
+                letterSpacing: -0.3,
                 color: p.textPrimary,
               ),
             ),
@@ -870,11 +930,11 @@ Future<String?> choose(
                 v,
                 style: TextStyle(
                   fontWeight: v == current ? FontWeight.w700 : FontWeight.w500,
-                  color: v == current ? p.accentInk : p.textPrimary,
+                  color: p.textPrimary,
                 ),
               ),
               trailing: v == current
-                  ? Icon(Icons.check_rounded, color: p.accent)
+                  ? Icon(Icons.check_rounded, color: p.textPrimary)
                   : null,
               onTap: () {
                 Haptics.tap();
@@ -954,7 +1014,7 @@ Future<bool> confirmDialog(
           onPressed: () => Navigator.pop(c, true),
           style: destructive
               ? TextButton.styleFrom(foregroundColor: p.danger)
-              : TextButton.styleFrom(foregroundColor: p.accent),
+              : TextButton.styleFrom(foregroundColor: p.textPrimary),
           child: Text(confirmLabel),
         ),
       ],
@@ -1021,7 +1081,7 @@ Widget identity(
                     decoration: BoxDecoration(
                       color: p.elevated,
                       shape: BoxShape.circle,
-                      border: Border.all(color: p.border, width: 1),
+                      border: Border.all(color: p.border, width: 0.9),
                     ),
                     child: Icon(
                       Icons.palette_outlined,
@@ -1047,6 +1107,7 @@ Widget identity(
           style: TextStyle(
             fontSize: 19,
             fontWeight: FontWeight.w800,
+            letterSpacing: -0.3,
             color: p.textPrimary,
           ),
         ),
@@ -1072,32 +1133,18 @@ Future<AppThemeMode?> pickThemeMode(
     final p = paletteOf(ctx);
     const options = [
       (
-        AppThemeMode.system,
-        Color(0xffe7efec),
-        Color(0xff122320),
-        Icons.brightness_auto_rounded,
-        '自动适配',
-      ),
-      (
         AppThemeMode.light,
-        Color(0xfff1f5f3),
-        Color(0xff0f766e),
+        Color(0xfff4f4f2),
+        Color(0xff2c2f36),
         Icons.light_mode_outlined,
-        '清屿翠青',
+        '柔雾玻璃',
       ),
       (
         AppThemeMode.cream,
-        Color(0xfff4efe6),
-        Color(0xff1e6b60),
+        Color(0xfff5f1ea),
+        Color(0xff332e27),
         Icons.wb_sunny_outlined,
         '温润纸感',
-      ),
-      (
-        AppThemeMode.dark,
-        Color(0xff131a18),
-        Color(0xff7cf0dc),
-        Icons.dark_mode_outlined,
-        '曜石松烟',
       ),
     ];
     Widget card((AppThemeMode, Color, Color, IconData, String) item) {
@@ -1117,14 +1164,15 @@ Future<AppThemeMode?> pickThemeMode(
                 color: swatchBg,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: selected ? p.accent : p.border,
-                  width: selected ? 2 : 1,
+                  color: selected ? p.textPrimary : p.border,
+                  width: selected ? 1.8 : 0.8,
                 ),
                 boxShadow: [
                   BoxShadow(
                     color: p.shadow,
                     blurRadius: 10,
                     offset: const Offset(0, 3),
+                    spreadRadius: -2,
                   ),
                 ],
               ),
@@ -1132,8 +1180,8 @@ Future<AppThemeMode?> pickThemeMode(
                 children: [
                   Icon(
                     selected ? Icons.check_circle_rounded : icon,
-                    color: selected ? p.accent : swatchFg.withValues(alpha: 0.8),
-                    size: 22,
+                    color: swatchFg.withValues(alpha: selected ? 1.0 : 0.72),
+                    size: 21,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -1147,9 +1195,7 @@ Future<AppThemeMode?> pickThemeMode(
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
-                            color: mode == AppThemeMode.dark
-                                ? const Color(0xffeaf1ef)
-                                : const Color(0xff1e2925),
+                            color: swatchFg,
                           ),
                         ),
                         Text(
@@ -1158,9 +1204,7 @@ Future<AppThemeMode?> pickThemeMode(
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 11,
-                            color: mode == AppThemeMode.dark
-                                ? const Color(0xff96aaa5)
-                                : const Color(0xff5f706b),
+                            color: swatchFg.withValues(alpha: 0.56),
                           ),
                         ),
                       ],
@@ -1188,13 +1232,12 @@ Future<AppThemeMode?> pickThemeMode(
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
                   color: p.textPrimary,
                 ),
               ),
             ),
             Row(spacing: 10, children: [card(options[0]), card(options[1])]),
-            const SizedBox(height: 10),
-            Row(spacing: 10, children: [card(options[2]), card(options[3])]),
           ],
         ),
       ),
@@ -1212,7 +1255,6 @@ Future<int?> pickCompanyColor(
   builder: (ctx) {
     final p = paletteOf(ctx);
     var selected = currentArgb;
-    final glyph = _companyGlyph(company);
     return StatefulBuilder(
       builder: (ctx, setState) => SafeArea(
         child: Padding(
@@ -1235,20 +1277,11 @@ Future<int?> pickCompanyColor(
                       ),
                     ),
                     alignment: Alignment.center,
-                    child: glyph.isEmpty
-                        ? const Icon(
-                            Icons.business_rounded,
-                            color: Colors.white,
-                            size: 22,
-                          )
-                        : Text(
-                            glyph,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 19,
-                            ),
-                          ),
+                    child: const Icon(
+                      Icons.business_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -1363,10 +1396,10 @@ Widget setting(IconData icon, String label, String value, VoidCallback? tap) =>
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color: p.accentSoft,
-              borderRadius: BorderRadius.circular(10),
+              color: p.track,
+              borderRadius: BorderRadius.circular(9),
             ),
-            child: Icon(icon, color: p.accent, size: 18),
+            child: Icon(icon, color: p.textPrimary, size: 17.5),
           ),
           title: Text(
             label,
@@ -1389,6 +1422,7 @@ Widget setting(IconData icon, String label, String value, VoidCallback? tap) =>
                     style: TextStyle(
                       color: p.textSecondary,
                       fontSize: 13,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
@@ -1397,7 +1431,7 @@ Widget setting(IconData icon, String label, String value, VoidCallback? tap) =>
                   padding: const EdgeInsets.only(left: 2),
                   child: Icon(
                     Icons.chevron_right_rounded,
-                    size: 20,
+                    size: 19,
                     color: p.textTertiary,
                   ),
                 ),
@@ -1429,6 +1463,7 @@ Widget findBox(String hint, ValueChanged<String> onChanged) => Builder(
         onChanged: onChanged,
       ),
       radius: 40,
+      blur: true,
     );
   },
 );
@@ -1449,8 +1484,9 @@ Widget primary(String text, VoidCallback? onTap) => Builder(
             minimumSize: const Size.fromHeight(52),
             shape: const StadiumBorder(),
             textStyle: const TextStyle(
-              fontSize: 16,
+              fontSize: 15.5,
               fontWeight: FontWeight.w700,
+              letterSpacing: 0.1,
             ),
           ),
           child: Text(text),
@@ -1463,22 +1499,16 @@ Widget primary(String text, VoidCallback? onTap) => Builder(
 Widget heroArt(IconData icon) => Builder(
   builder: (context) {
     final p = paletteOf(context);
-    final layers = p.isDark
+    final layers = p.mode == AppThemeMode.cream
         ? [
-            const Color(0xff1c3631),
-            const Color(0xff1a2623),
-            const Color(0xff141d1a),
-          ]
-        : p.mode == AppThemeMode.cream
-        ? [
-            const Color(0xffe1ede7),
-            const Color(0xffefe8db),
-            const Color(0xfff7f3ea),
+            const Color(0xe6fffdf9),
+            const Color(0xccf7f3eb),
+            const Color(0x99efe9de),
           ]
         : [
-            const Color(0xffd6f0e8),
-            const Color(0xffe8f3f0),
-            const Color(0xfff6faf9),
+            const Color(0xe6ffffff),
+            const Color(0xccf3f3f4),
+            const Color(0x99e7e8eb),
           ];
     return SizedBox(
       height: 170,
@@ -1497,11 +1527,12 @@ Widget heroArt(IconData icon) => Builder(
                               width: 118,
                               height: 90,
                               child: i == 0
-                                  ? Icon(icon, color: p.accent, size: 46)
+                                  ? Icon(icon, color: p.textPrimary, size: 42)
                                   : null,
                             ),
                             color: layers[i],
                             radius: 24,
+                            blur: i == 0,
                           )
                           .animate(delay: ((2 - i) * 90).ms)
                           .fadeIn(duration: 340.ms, curve: Curves.easeOutCubic)

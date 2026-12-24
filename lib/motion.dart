@@ -226,13 +226,13 @@ class _LiquidTabBarState extends State<LiquidTabBar>
             borderRadius: BorderRadius.circular(999),
             boxShadow: [
               BoxShadow(
-                color: p.shadow.withValues(alpha: p.isDark ? 0.42 : 0.12),
+                color: p.shadow,
                 blurRadius: 28,
                 offset: const Offset(0, 10),
                 spreadRadius: -4,
               ),
               BoxShadow(
-                color: p.shadow.withValues(alpha: p.isDark ? 0.22 : 0.05),
+                color: p.shadow.withValues(alpha: p.shadow.a * 0.45),
                 blurRadius: 6,
                 offset: const Offset(0, 2),
               ),
@@ -242,13 +242,13 @@ class _LiquidTabBarState extends State<LiquidTabBar>
             borderRadius: BorderRadius.circular(999),
             child: RepaintBoundary(
               child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
                 child: DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(999),
                   gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                     colors: [p.navTop, p.navBottom],
                   ),
                   border: Border.all(
@@ -381,7 +381,7 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                         boxShadow: [
                                           BoxShadow(
                                             color: p.shadow.withValues(
-                                              alpha: p.isDark ? 0.34 : 0.08,
+                                              alpha: 0.08,
                                             ),
                                             blurRadius: 10,
                                             offset: const Offset(0, 2),
@@ -389,7 +389,7 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                           ),
                                           BoxShadow(
                                             color: p.shadow.withValues(
-                                              alpha: p.isDark ? 0.14 : 0.03,
+                                              alpha: 0.03,
                                             ),
                                             blurRadius: 2,
                                             offset: const Offset(0, 1),

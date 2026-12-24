@@ -32,15 +32,17 @@ class _WelcomeState extends ConsumerState<Welcome> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4.5),
               decoration: BoxDecoration(
-                color: p.accentSoft,
+                color: p.track,
                 borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: p.border, width: 0.7),
               ),
               child: Text(
                 '本地优先 · 开源 · 无广告',
                 style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: p.accentInk,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.3,
+                  color: p.textSecondary,
                 ),
               ),
             ),

@@ -27,7 +27,7 @@ class BatchesPage extends ConsumerWidget {
           for (final name in all.where((n) => archived.contains(n) == past))
             ListTile(
               tileColor: current == name
-                  ? p.accentSoft.withValues(alpha: p.isDark ? 0.55 : 0.72)
+                  ? p.accentSoft.withValues(alpha: 0.72)
                   : null,
               leading: Icon(
                 current == name
@@ -485,10 +485,10 @@ class _StatusEditorState extends ConsumerState<StatusEditor> {
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color: p.accentSoft,
-              borderRadius: BorderRadius.circular(10),
+              color: p.track,
+              borderRadius: BorderRadius.circular(9),
             ),
-            child: Icon(Icons.pause_circle_outline, color: p.accent, size: 18),
+            child: Icon(Icons.pause_circle_outline, color: p.textPrimary, size: 17.5),
           ),
           title: Text(
             '停用状态',

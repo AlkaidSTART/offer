@@ -82,12 +82,12 @@ class _TimelineState extends ConsumerState<Timeline> {
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: p.accent,
+                    color: p.stageInterview,
                     borderRadius: BorderRadius.circular(11),
                   ),
-                  child: Icon(
+                  child: const Icon(
                     Icons.event_outlined,
-                    color: p.primaryFg,
+                    color: Colors.white,
                     size: 20,
                   ),
                 ),
@@ -149,7 +149,7 @@ class _TimelineState extends ConsumerState<Timeline> {
               ],
             ),
           ),
-          color: p.accentSoft,
+          blur: true,
         ),
       ],
       section(
@@ -221,7 +221,7 @@ class _TimelineState extends ConsumerState<Timeline> {
                                   color: i == 0 ? p.textPrimary : p.textSecondary,
                                 ),
                               ),
-                              if (i == 0) MiniTag('当前', fg: nodeColor, bg: nodeColor.withValues(alpha: p.isDark ? 0.2 : 0.12)),
+                              if (i == 0) MiniTag('当前', fg: nodeColor, bg: nodeColor.withValues(alpha: 0.12)),
                             ],
                           ),
                           const SizedBox(height: 2),
@@ -480,7 +480,7 @@ class _EditState extends ConsumerState<EditPage>
     duration: const Duration(milliseconds: 320),
   );
   late String stage = widget.target ?? widget.old?.stage ?? '已投递';
-  late String batch = widget.batch;
+  late String batch = widget.old?.batch ?? widget.batch;
   String result = '待反馈';
   String reason = '主动退出';
   bool busy = false;
@@ -489,7 +489,8 @@ class _EditState extends ConsumerState<EditPage>
   late final ValueNotifier<String> liveCompany = ValueNotifier(
     widget.old?.company ?? widget.job?.$1 ?? widget.presetCompany ?? '',
   );
-  late String type = widget.job?.$4 ?? '未设置';
+  late String type =
+      widget.old?.info['type'] ?? widget.job?.$4 ?? '未设置';
   bool calendar = false;
 
   @override
@@ -596,27 +597,55 @@ class _EditState extends ConsumerState<EditPage>
       entry['color'] = custom['color'].toString();
     }
     final job = widget.job;
+    final old = widget.old;
     final description = job == null ? null : briefs[job.$1];
-    final item =
-        widget.old?.update(entry) ??
-        Application(
-          read('company'),
-          read('role'),
-          read('city'),
-          batch,
-          [entry],
-          info: {
-            'date': recorded.toLocal().toString().substring(0, 10),
-            'type': type,
-            'channel': read('channel'),
-            'resume': read('resume'),
-            'link': read('link'),
-            if (description != null) ...{
-              'duties': description.$1,
-              'requirements': description.$2,
-            },
-          },
-        );
+    final nextCompany = read('company');
+    final nextRole = read('role');
+    final nextCity = read('city');
+    final nextInfo = {
+      ...?old?.info,
+      if (old == null) 'date': recorded.toLocal().toString().substring(0, 10),
+      'type': type,
+      'channel': read('channel'),
+      'resume': read('resume'),
+      'link': read('link'),
+      if (description != null) ...{
+        'duties': description.$1,
+        'requirements': description.$2,
+      },
+    };
+    final defaultRound = old?.stage == '面试中'
+        ? old!.status.replaceAll(RegExp('待反馈|已安排|通过'), '')
+        : '一面';
+    final progressChanged =
+        old == null ||
+        widget.target != null ||
+        stage != old.stage ||
+        chosen != null ||
+        result != '待反馈' ||
+        reason != '主动退出' ||
+        read('note').isNotEmpty ||
+        scheduled != null ||
+        (stage == '面试中' && read('round') != defaultRound);
+    final item = old == null
+        ? Application(
+            nextCompany,
+            nextRole,
+            nextCity,
+            batch,
+            [entry],
+            info: nextInfo,
+          )
+        : (progressChanged
+                  ? old.update(entry)
+                  : old)
+              .editBasics(
+                company: nextCompany,
+                role: nextRole,
+                city: nextCity,
+                batch: batch,
+                info: nextInfo,
+              );
     try {
       await ref.read(board.notifier).save(item, widget.old);
       if (companyColor != null && item.company.isNotEmpty) {
@@ -671,8 +700,15 @@ class _EditState extends ConsumerState<EditPage>
         .toList();
     final old = widget.old;
     final job = widget.job;
-    final initialCompany = job?.$1 ?? widget.presetCompany;
-    final initialLink = widget.presetLink ?? (job == null ? '' : sources[job.$1]);
+    final initialCompany = old?.company ?? job?.$1 ?? widget.presetCompany;
+    final initialRole = old?.role ?? job?.$2;
+    final initialCity = old?.city ?? job?.$3;
+    final initialChannel = old?.info['channel'];
+    final initialResume = old?.info['resume'];
+    final initialLink =
+        old?.info['link'] ??
+        widget.presetLink ??
+        (job == null ? '' : sources[job.$1]);
     final currentCompany = liveCompany.value;
     final effectiveCompanyColor = companyColor != null
         ? Color(companyColor!)
@@ -717,249 +753,248 @@ class _EditState extends ConsumerState<EditPage>
         ? old!.status.replaceAll(RegExp('待反馈|已安排|通过'), '')
         : '一面';
 
+    final basicsSection = <Widget>[
+      section('基本信息', dotColor: p.stageApplied),
+      if (old == null)
+        ValueListenableBuilder<String>(
+          valueListenable: liveCompany,
+          builder: (context, companyText, _) {
+            final trimmed = companyText.trim();
+            final duplicateCount = trimmed.isEmpty
+                ? 0
+                : ref
+                      .watch(board)
+                      .where(
+                        (a) =>
+                            a.visible &&
+                            a.company.toLowerCase() == trimmed.toLowerCase(),
+                      )
+                      .length;
+            if (duplicateCount == 0) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  color: p.warningSoft,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 17,
+                      color: p.warning,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '已有 $duplicateCount 条「$trimmed」的记录，可继续新建',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: p.warning,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      group([
+            field(
+              'company',
+              '公司名称',
+              initial: initialCompany,
+              required: true,
+              onChanged: (v) => liveCompany.value = v ?? '',
+            ),
+            field('role', '岗位名称', initial: initialRole),
+            field('city', '城市', initial: initialCity),
+            select(
+              '类型',
+              type,
+              ['校招', '实习', '社招', '未设置'],
+              (s) => type = s,
+            ),
+            ValueListenableBuilder<String>(
+              valueListenable: liveCompany,
+              builder: (context, companyText, _) => ListTile(
+                leading: Logo(
+                  companyText,
+                  size: 38,
+                  colorOverride: companyColor != null
+                      ? Color(companyColor!)
+                      : null,
+                ),
+                title: const Text(
+                  '公司颜色',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(
+                  '点击自定义头像底色',
+                  style: TextStyle(fontSize: 12, color: p.textSecondary),
+                ),
+                trailing: Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: effectiveCompanyColor,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: p.border, width: 1),
+                  ),
+                ),
+                onTap: chooseCompanyColor,
+              ),
+            ),
+          ])
+          .animate(controller: shakeCtrl, autoPlay: false)
+          .shakeX(hz: 5, amount: 7, duration: 320.ms),
+      section('投递信息', dotColor: p.stageEnded),
+      group([
+        select('求职批次', batch, batchNames(opts), (s) => batch = s),
+        if (old == null) recorded,
+        field('channel', '投递渠道', initial: initialChannel),
+        field('link', '岗位链接', initial: initialLink),
+        field('resume', '简历版本', initial: initialResume),
+      ]),
+    ];
+
+    final progressSection = <Widget>[
+      section('投递进展', dotColor: stageColorOf(p, stage)),
+      AnimatedSize(
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: group([
+          select('看板分组', stage, groupNames(opts), (s) {
+            stage = s;
+            chosen = null;
+          }),
+          if (old != null) recorded,
+          if (names.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  for (final name in names)
+                    ChoiceChip(
+                      label: Text(name),
+                      selected: chosen == name,
+                      onSelected: (v) {
+                        Haptics.tap();
+                        setState(() => chosen = v ? name : null);
+                        if (stage == '面试中' && v) {
+                          form.currentState?.fields['round']?.didChange(
+                            name,
+                          );
+                        }
+                      },
+                    ),
+                ],
+              ),
+            ),
+          if (stage == '面试中')
+            field(
+              'round',
+              '面试轮次',
+              required: true,
+              initial: defaultRound,
+            ),
+          if (stage == '面试中' || stage == '笔试') ...[
+            select(
+              '结果',
+              result,
+              ['已安排', '待反馈', '通过', '未通过'],
+              (s) => result = s,
+            ),
+            if (result == '已安排') ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: FormBuilderDateTimePicker(
+                  name: 'time',
+                  locale: const Locale('zh', 'CN'),
+                  decoration: const InputDecoration(
+                    labelText: '预约时间',
+                    prefixIcon: Icon(Icons.calendar_month),
+                    border: InputBorder.none,
+                  ),
+                  validator: (v) => v == null ? '请选择预约时间' : null,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final (label, dt) in quickTimes())
+                      ActionChip(
+                        label: Text(
+                          label,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () {
+                          Haptics.tick();
+                          form.currentState?.fields['time']?.didChange(dt);
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+          if (!kIsWeb &&
+              result == '已安排' &&
+              (stage == '面试中' || stage == '笔试'))
+            SwitchListTile.adaptive(
+              title: const Text('添加到系统日历'),
+              value: calendar,
+              onChanged: (v) {
+                Haptics.tap();
+                setState(() => calendar = v);
+              },
+            ),
+          if (stage == '已结束') ...[
+            select(
+              '结束原因',
+              reason,
+              ['未通过', '主动退出', '岗位关闭'],
+              (s) => reason = s,
+            ),
+            if (reason == '未通过')
+              field(
+                'failed',
+                '面试轮次',
+                required: true,
+                initial: defaultRound,
+              ),
+          ],
+          field('note', '备注'),
+        ]),
+      ),
+    ];
+
     return FormBuilder(
       key: form,
       child: PageBody(
-        old == null ? '新增投递' : '更新进度',
+        old == null ? '新增投递' : '编辑投递',
         [
           if (old == null) ...[
-            section('基本信息'),
-            if (old == null)
-              ValueListenableBuilder<String>(
-                valueListenable: liveCompany,
-                builder: (context, companyText, _) {
-                  final trimmed = companyText.trim();
-                  final duplicateCount = trimmed.isEmpty
-                      ? 0
-                      : ref
-                            .watch(board)
-                            .where(
-                              (a) =>
-                                  a.visible &&
-                                  a.company.toLowerCase() ==
-                                      trimmed.toLowerCase(),
-                            )
-                            .length;
-                  if (duplicateCount == 0) return const SizedBox.shrink();
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 9,
-                      ),
-                      decoration: BoxDecoration(
-                        color: p.warningSoft,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.info_outline_rounded,
-                            size: 17,
-                            color: p.warning,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              '已有 $duplicateCount 条「$trimmed」的记录，可继续新建',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                                color: p.warning,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            group([
-                  field(
-                    'company',
-                    '公司名称',
-                    initial: initialCompany,
-                    required: true,
-                    onChanged: (v) => liveCompany.value = v ?? '',
-                  ),
-                  field('role', '岗位名称', initial: job?.$2),
-                  field('city', '城市', initial: job?.$3),
-                  select(
-                    '类型',
-                    type,
-                    ['校招', '实习', '社招', '未设置'],
-                    (s) => type = s,
-                  ),
-                  ValueListenableBuilder<String>(
-                    valueListenable: liveCompany,
-                    builder: (context, companyText, _) => ListTile(
-                      leading: Logo(
-                        companyText,
-                        size: 38,
-                        colorOverride: companyColor != null
-                            ? Color(companyColor!)
-                            : null,
-                      ),
-                      title: const Text(
-                        '公司颜色',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: Text(
-                        '点击自定义头像底色',
-                        style: TextStyle(fontSize: 12, color: p.textSecondary),
-                      ),
-                      trailing: Container(
-                        width: 22,
-                        height: 22,
-                        decoration: BoxDecoration(
-                          color: effectiveCompanyColor,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: p.border, width: 1),
-                        ),
-                      ),
-                      onTap: chooseCompanyColor,
-                    ),
-                  ),
-                ])
-                .animate(controller: shakeCtrl, autoPlay: false)
-                .shakeX(hz: 5, amount: 7, duration: 320.ms),
-            section('投递信息', dotColor: p.stageApplied),
-            group([
-              select('求职批次', batch, batchNames(opts), (s) => batch = s),
-              recorded,
-              field('channel', '投递渠道'),
-              field('link', '岗位链接', initial: initialLink),
-              field('resume', '简历版本'),
-            ]),
-          ] else
-            identity(
-              old.company,
-              old.role,
-              old.city,
-              onAvatarTap: chooseCompanyColor,
-              trailing: IconButton(
-                tooltip: '编辑公司颜色',
-                icon: Icon(Icons.palette_outlined, color: p.textSecondary),
-                onPressed: chooseCompanyColor,
-              ),
-            ),
-          section('投递进展', dotColor: stageColorOf(p, stage)),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.topCenter,
-            child: group([
-              select('看板分组', stage, groupNames(opts), (s) {
-                stage = s;
-                chosen = null;
-              }),
-              if (old != null) recorded,
-              if (names.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      for (final name in names)
-                        ChoiceChip(
-                          label: Text(name),
-                          selected: chosen == name,
-                          onSelected: (v) {
-                            Haptics.tap();
-                            setState(() => chosen = v ? name : null);
-                            if (stage == '面试中' && v) {
-                              form.currentState?.fields['round']?.didChange(
-                                name,
-                              );
-                            }
-                          },
-                        ),
-                    ],
-                  ),
-                ),
-              if (stage == '面试中')
-                field(
-                  'round',
-                  '面试轮次',
-                  required: true,
-                  initial: defaultRound,
-                ),
-              if (stage == '面试中' || stage == '笔试') ...[
-                select(
-                  '结果',
-                  result,
-                  ['已安排', '待反馈', '通过', '未通过'],
-                  (s) => result = s,
-                ),
-                if (result == '已安排') ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: FormBuilderDateTimePicker(
-                      name: 'time',
-                      locale: const Locale('zh', 'CN'),
-                      decoration: const InputDecoration(
-                        labelText: '预约时间',
-                        prefixIcon: Icon(Icons.calendar_month),
-                        border: InputBorder.none,
-                      ),
-                      validator: (v) => v == null ? '请选择预约时间' : null,
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-                    child: Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final (label, dt) in quickTimes())
-                          ActionChip(
-                            label: Text(
-                              label,
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () {
-                              Haptics.tick();
-                              form.currentState?.fields['time']?.didChange(dt);
-                            },
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-              if (!kIsWeb &&
-                  result == '已安排' &&
-                  (stage == '面试中' || stage == '笔试'))
-                SwitchListTile.adaptive(
-                  title: const Text('添加到系统日历'),
-                  value: calendar,
-                  onChanged: (v) {
-                    Haptics.tap();
-                    setState(() => calendar = v);
-                  },
-                ),
-              if (stage == '已结束') ...[
-                select(
-                  '结束原因',
-                  reason,
-                  ['未通过', '主动退出', '岗位关闭'],
-                  (s) => reason = s,
-                ),
-                if (reason == '未通过')
-                  field(
-                    'failed',
-                    '面试轮次',
-                    required: true,
-                    initial: defaultRound,
-                  ),
-              ],
-              field('note', '备注'),
-            ]),
-          ),
+            ...basicsSection,
+            ...progressSection,
+          ] else ...[
+            ...progressSection,
+            ...basicsSection,
+          ],
           primary(old == null ? '保存' : '保存进展', busy ? null : submit),
         ],
         action: old == null ? pill('保存', submit, selected: true) : null,
@@ -1048,7 +1083,7 @@ class _StatsState extends ConsumerState<Stats> {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: color.withValues(alpha: p.isDark ? 0.20 : 0.12),
+                      color: color.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(11),
                     ),
                     child: Icon(icon, color: color, size: 20),
@@ -1063,10 +1098,12 @@ class _StatsState extends ConsumerState<Stats> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 20,
+                            fontSize: 21,
                             fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
                             color: p.textPrimary,
                             height: 1.1,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         Text(

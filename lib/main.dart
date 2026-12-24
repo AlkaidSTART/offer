@@ -40,9 +40,8 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = AppThemeMode.fromKey(ref.watch(settings)['theme'] as String?);
-    final systemBrightness = MediaQuery.platformBrightnessOf(context);
-    final p = AppPalette.resolve(mode, systemBrightness);
-    final brightness = p.isDark ? Brightness.dark : Brightness.light;
+    final p = AppPalette.resolve(mode);
+    const brightness = Brightness.light;
     final scheme = ColorScheme.fromSeed(
       seedColor: p.accent,
       brightness: brightness,
@@ -103,11 +102,9 @@ class MyApp extends ConsumerWidget {
         shape: const StadiumBorder(),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: p.isDark ? p.elevated : p.textPrimary,
-        contentTextStyle: TextStyle(
-          color: p.isDark ? p.textPrimary : Colors.white,
-        ),
-        actionTextColor: p.isDark ? p.accent : const Color(0xff7cf0dc),
+        backgroundColor: const Color(0xff3c4048),
+        contentTextStyle: const TextStyle(color: Color(0xfffafafb)),
+        actionTextColor: const Color(0xffbfd2ef),
         behavior: SnackBarBehavior.floating,
         insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 84),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -135,10 +132,10 @@ class MyApp extends ConsumerWidget {
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? Colors.white : null,
+          (s) => s.contains(WidgetState.selected) ? p.primaryFg : null,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? p.accent : p.track,
+          (s) => s.contains(WidgetState.selected) ? p.primaryBg : p.track,
         ),
       ),
     );
@@ -380,6 +377,7 @@ class _HomeState extends ConsumerState<Home> {
         ),
       ),
       radius: 30,
+      blur: true,
     );
   }
 
@@ -450,7 +448,7 @@ class _HomeState extends ConsumerState<Home> {
     ].where((s) => s.isNotEmpty).join(' · ');
 
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      contentPadding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
       leading: Logo(a.company),
       title: Row(
         children: [
@@ -483,35 +481,59 @@ class _HomeState extends ConsumerState<Home> {
                 style: TextStyle(fontSize: 12.5, color: p.textSecondary),
               ),
             ),
-      trailing: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.34,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            StatusBadge(a.status, color: badgeColor),
-            if (!manage)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  timeLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: (staleWait || a.isUpcomingInterview)
-                        ? FontWeight.w600
-                        : FontWeight.w400,
-                    color: a.isUpcomingInterview
-                        ? p.accent
-                        : (staleWait ? p.warning : p.textTertiary),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * (manage ? 0.30 : 0.28),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                StatusBadge(a.status, color: badgeColor),
+                if (!manage)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      timeLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: (staleWait || a.isUpcomingInterview)
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                        color: a.isUpcomingInterview
+                            ? p.stageInterview
+                            : (staleWait ? p.warning : p.textTertiary),
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
                   ),
-                ),
+              ],
+            ),
+          ),
+          if (!manage) ...[
+            const SizedBox(width: 2),
+            IconButton(
+              tooltip: '编辑',
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+              padding: EdgeInsets.zero,
+              icon: Icon(
+                Icons.edit_outlined,
+                size: 17,
+                color: p.textTertiary,
               ),
+              onPressed: () {
+                Haptics.tick();
+                edit(old: a);
+              },
+            ),
           ],
-        ),
+        ],
       ),
       onTap: () {
         Haptics.tick();
@@ -608,12 +630,12 @@ class _HomeState extends ConsumerState<Home> {
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: p.accent,
+                        color: p.stageInterview,
                         borderRadius: BorderRadius.circular(11),
                       ),
-                      child: Icon(
+                      child: const Icon(
                         Icons.event_available_rounded,
-                        color: p.primaryFg,
+                        color: Colors.white,
                         size: 19,
                       ),
                     ),
@@ -629,7 +651,8 @@ class _HomeState extends ConsumerState<Home> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: p.accentInk,
+                              color: p.stageInterview,
+                              fontFeatures: const [FontFeature.tabularFigures()],
                             ),
                           ),
                           const SizedBox(height: 1),
@@ -655,8 +678,9 @@ class _HomeState extends ConsumerState<Home> {
                 ),
               ),
             ),
-            color: p.accentSoft,
-            radius: 18,
+            color: p.cardTop.withValues(alpha: 0.76),
+            radius: 20,
+            blur: true,
           ),
         ),
       );
@@ -989,13 +1013,13 @@ class _HomeState extends ConsumerState<Home> {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: p.accentSoft,
+                      color: p.track,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(
                       Icons.travel_explore_rounded,
-                      color: p.accent,
-                      size: 26,
+                      color: p.textPrimary,
+                      size: 25,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1185,10 +1209,12 @@ class _HomeState extends ConsumerState<Home> {
               Text(
                 '$val',
                 style: TextStyle(
-                  fontSize: 22,
+                  fontSize: 23,
                   fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
                   color: color,
                   height: 1.1,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
               const SizedBox(height: 3),
@@ -1375,10 +1401,10 @@ class _HomeState extends ConsumerState<Home> {
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: p.accentSoft,
-                borderRadius: BorderRadius.circular(10),
+                color: p.track,
+                borderRadius: BorderRadius.circular(9),
               ),
-              child: Icon(Icons.vibration_rounded, color: p.accent, size: 18),
+              child: Icon(Icons.vibration_rounded, color: p.textPrimary, size: 17.5),
             ),
             title: Text(
               '触觉震动',
@@ -1609,8 +1635,8 @@ class _HomeState extends ConsumerState<Home> {
                       message: '新增投递',
                       child: Material(
                         color: p.primaryBg,
-                        elevation: 4,
-                        shadowColor: p.accent.withValues(alpha: 0.4),
+                        elevation: 2,
+                        shadowColor: p.shadow.withValues(alpha: 0.25),
                         shape: const CircleBorder(),
                         child: InkWell(
                           customBorder: const CircleBorder(),
@@ -1687,7 +1713,7 @@ class _HomeState extends ConsumerState<Home> {
                                           decoration: BoxDecoration(
                                             color: hovering
                                                 ? cStage.withValues(
-                                                    alpha: p.isDark ? 0.28 : 0.16,
+                                                    alpha: 0.16,
                                                   )
                                                 : Colors.transparent,
                                             borderRadius: BorderRadius.circular(
