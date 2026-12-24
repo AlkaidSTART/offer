@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'catalog.dart';
 import 'glass.dart';
 import 'haptics.dart';
 import 'model.dart';
@@ -11,8 +12,18 @@ const sources = {
   '字节跳动': 'https://jobs.bytedance.com/',
   '微信': 'https://careers.tencent.com/',
   '腾讯': 'https://join.qq.com/',
+  '美团': 'https://zhaopin.meituan.com/',
+  '百度': 'https://talent.baidu.com/',
   '小米': 'https://hr.xiaomi.com/',
   '网易': 'https://hr.163.com/',
+};
+
+const platformSources = {
+  'BOSS 直聘': 'https://www.zhipin.com/',
+  '猎聘': 'https://www.liepin.com/',
+  '智联招聘': 'https://www.zhaopin.com/',
+  '牛客': 'https://www.nowcoder.com/jobs/fulltime/center',
+  '国家大学生就业平台': 'https://www.ncss.cn/student/jobs/index.html',
 };
 
 Future<void> openSite(BuildContext c, String link) async {
@@ -135,14 +146,27 @@ bool matchesJob(Job j, Map prefs) {
 
 const briefs = <String, (String, String)>{};
 
-class JobPage extends StatelessWidget {
+class JobPage extends ConsumerWidget {
   final Job j;
   final Widget? bookmark;
   const JobPage(this.j, {super.key, this.bookmark});
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final p = paletteOf(context);
-    final info = briefs[j.$1], url = sources[j.$1];
+    final detail = ref.watch(catalog).detailFor(j);
+    final fallbackInfo = briefs[j.$1];
+    final duties = (detail?.duties.isNotEmpty ?? false)
+        ? detail!.duties
+        : (fallbackInfo?.$1 ?? '');
+    final requirements = (detail?.requirements.isNotEmpty ?? false)
+        ? detail!.requirements
+        : (fallbackInfo?.$2 ?? '');
+    final url = (detail?.url.isNotEmpty ?? false)
+        ? detail!.url
+        : sources[j.$1];
+    final extraCities = detail != null && detail.cities.length > 1
+        ? detail.cities.join(' / ')
+        : null;
     return PageBody('岗位详情', [
       group([
         ListTile(
@@ -155,6 +179,12 @@ class JobPage extends StatelessWidget {
               color: p.textPrimary,
             ),
           ),
+          subtitle: detail != null && detail.updatedAt.isNotEmpty
+              ? Text(
+                  '更新于 ${detail.updatedAt}',
+                  style: TextStyle(fontSize: 12, color: p.textTertiary),
+                )
+              : null,
           trailing: bookmark,
         ),
         ListTile(
@@ -167,44 +197,53 @@ class JobPage extends StatelessWidget {
             ),
           ),
           subtitle: Padding(
-            padding: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.only(top: 6),
             child: Wrap(
               spacing: 6,
+              runSpacing: 6,
               children: [
-                MiniTag(j.$3),
+                MiniTag(extraCities ?? j.$3),
                 MiniTag(j.$4, fg: p.accentInk, bg: p.accentSoft),
+                if (detail != null && detail.salary.isNotEmpty)
+                  MiniTag(detail.salary, fg: p.stageOffer, bg: p.stageOffer.withValues(alpha: 0.12)),
+                if (detail != null && detail.sourceName.isNotEmpty)
+                  MiniTag(detail.sourceName),
+                if (detail != null && detail.category.isNotEmpty)
+                  MiniTag(detail.category),
               ],
             ),
           ),
         ),
       ]),
-      if (info != null)
-        for (final pair in [('岗位职责', info.$1), ('任职要求', info.$2)]) ...[
-          gap,
-          group([
-            ListTile(
-              title: Text(
-                pair.$1,
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                  color: p.textPrimary,
-                ),
+      for (final pair in [
+        if (duties.isNotEmpty) ('岗位职责', duties),
+        if (requirements.isNotEmpty) ('任职要求', requirements),
+      ]) ...[
+        gap,
+        group([
+          ListTile(
+            title: Text(
+              pair.$1,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+                color: p.textPrimary,
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Text(
-                pair.$2,
-                style: TextStyle(
-                  height: 1.55,
-                  fontSize: 15,
-                  color: p.textSecondary,
-                ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Text(
+              pair.$2,
+              style: TextStyle(
+                height: 1.55,
+                fontSize: 15,
+                color: p.textSecondary,
               ),
             ),
-          ]),
-        ],
+          ),
+        ]),
+      ],
       if (url != null) ...[
         gap,
         group([
@@ -323,18 +362,34 @@ class SnapshotPage extends StatelessWidget {
 
 const news = <(String, String, String, String)>[];
 
-class NewsPage extends StatefulWidget {
+class NewsPage extends ConsumerStatefulWidget {
   const NewsPage({super.key});
   @override
-  State<NewsPage> createState() => _NewsState();
+  ConsumerState<NewsPage> createState() => _NewsState();
 }
 
-class _NewsState extends State<NewsPage> {
+class _NewsState extends ConsumerState<NewsPage> {
   String q = '';
   @override
   Widget build(BuildContext context) {
     final p = paletteOf(context);
-    final filtered = news.where((e) => e.$2.contains(q));
+    final liveNews = ref.watch(catalog).news;
+    final allNews = [
+      ...liveNews,
+      for (final n in news)
+        CatalogNews(
+          company: n.$1,
+          title: n.$2,
+          summary: n.$3,
+          date: n.$4,
+          url: sources[n.$1] ?? '',
+        ),
+    ];
+    final filtered = allNews.where(
+      (e) =>
+          e.title.toLowerCase().contains(q.toLowerCase()) ||
+          e.company.toLowerCase().contains(q.toLowerCase()),
+    );
     return PageBody('招聘公告', [
       findBox('搜索招聘公告', (v) => setState(() => q = v.trim())),
       section('最新发布', dotColor: p.stageWritten),
@@ -342,7 +397,7 @@ class _NewsState extends State<NewsPage> {
         if (filtered.isEmpty)
           ListTile(
             title: Text(
-              news.isEmpty ? '暂无招聘公告' : '暂无匹配公告',
+              allNews.isEmpty ? '暂无招聘公告' : '暂无匹配公告',
               style: TextStyle(color: p.textSecondary),
             ),
           ),
@@ -350,9 +405,9 @@ class _NewsState extends State<NewsPage> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: ListTile(
-              leading: Logo(n.$1),
+              leading: Logo(n.company),
               title: Text(
-                n.$2,
+                n.title,
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   color: p.textPrimary,
@@ -361,18 +416,24 @@ class _NewsState extends State<NewsPage> {
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(n.$3, style: TextStyle(color: p.textSecondary)),
+                  if (n.summary.isNotEmpty)
+                    Text(n.summary, style: TextStyle(color: p.textSecondary)),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 12,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Text('2027-${n.$4}', style: TextStyle(color: p.textTertiary)),
-                      pill(
-                        '招聘官网 ↗',
-                        () => openSite(context, sources[n.$1]!),
-                        selected: true,
-                      ),
+                      if (n.date.isNotEmpty)
+                        Text(n.date, style: TextStyle(color: p.textTertiary)),
+                      if ((n.url.isNotEmpty ? n.url : sources[n.company]) != null)
+                        pill(
+                          '查看原文 ↗',
+                          () => openSite(
+                            context,
+                            n.url.isNotEmpty ? n.url : sources[n.company]!,
+                          ),
+                          selected: true,
+                        ),
                     ],
                   ),
                 ],
@@ -384,19 +445,20 @@ class _NewsState extends State<NewsPage> {
   }
 }
 
-class Favorites extends StatefulWidget {
+class Favorites extends ConsumerStatefulWidget {
   final Set<Job> saved;
   final void Function(Job) toggle;
   const Favorites(this.saved, this.toggle, {super.key});
   @override
-  State<Favorites> createState() => _FavoritesState();
+  ConsumerState<Favorites> createState() => _FavoritesState();
 }
 
-class _FavoritesState extends State<Favorites> {
+class _FavoritesState extends ConsumerState<Favorites> {
   String q = '';
   @override
   Widget build(BuildContext context) {
     final p = paletteOf(context);
+    final activeJobs = {...jobs, ...ref.watch(catalog).jobs};
     final list = widget.saved.where(
       (j) => (j.$1 + j.$2).toLowerCase().contains(q),
     );
@@ -412,13 +474,13 @@ class _FavoritesState extends State<Favorites> {
         ),
       ],
       for (final expired in [false, true])
-        if (list.any((j) => !jobs.contains(j) == expired)) ...[
+        if (list.any((j) => !activeJobs.contains(j) == expired)) ...[
           section(
             expired ? '已截止' : '可投递',
             dotColor: expired ? p.stageEnded : p.stageOffer,
           ),
           group([
-            for (final j in list.where((j) => !jobs.contains(j) == expired))
+            for (final j in list.where((j) => !activeJobs.contains(j) == expired))
               ListTile(
                 leading: Logo(j.$1),
                 title: Text(

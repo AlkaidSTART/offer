@@ -5,6 +5,7 @@ import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../catalog.dart';
 import '../discovery.dart';
 import '../glass.dart';
 import '../haptics.dart';
@@ -164,21 +165,35 @@ class _EditState extends ConsumerState<EditPage>
     }
     final job = widget.job;
     final old = widget.old;
+    final detail = job == null ? null : ref.read(catalog).detailFor(job);
     final description = job == null ? null : briefs[job.$1];
+    final duties = (detail?.duties.isNotEmpty ?? false)
+        ? detail!.duties
+        : (description?.$1 ?? '');
+    final requirements = (detail?.requirements.isNotEmpty ?? false)
+        ? detail!.requirements
+        : (description?.$2 ?? '');
     final nextCompany = read('company');
     final nextRole = read('role');
     final nextCity = read('city');
+    final formLink = read('link');
+    final effectiveLink = formLink.isNotEmpty
+        ? formLink
+        : (detail?.url ?? '');
+    final formChannel = read('channel');
+    final effectiveChannel = formChannel.isNotEmpty
+        ? formChannel
+        : (detail?.sourceName ?? '');
     final nextInfo = {
       ...?old?.info,
       if (old == null) 'date': recorded.toLocal().toString().substring(0, 10),
       'type': type,
-      'channel': read('channel'),
+      'channel': effectiveChannel,
       'resume': read('resume'),
-      'link': read('link'),
-      if (description != null) ...{
-        'duties': description.$1,
-        'requirements': description.$2,
-      },
+      'link': effectiveLink,
+      if (detail != null && detail.salary.isNotEmpty) 'salary': detail.salary,
+      if (duties.isNotEmpty) 'duties': duties,
+      if (requirements.isNotEmpty) 'requirements': requirements,
     };
     final defaultRound = old?.stage == '面试中'
         ? old!.status.replaceAll(RegExp('待反馈|已安排|通过'), '')

@@ -1,0 +1,78 @@
+name: Collect Daily Jobs Data
+
+on:
+  schedule:
+    # 08:15 Asia/Shanghai (00:15 UTC) daily
+    - cron: '15 0 * * *'
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Max jobs per source'
+        required: false
+        default: '60'
+        type: string
+
+concurrency:
+  group: collect-daily-jobs
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  collect-and-publish:
+    name: Collect & Publish Jobs Catalog
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch previous data snapshot (if data branch exists)
+        run: |
+          mkdir -p prev-data
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git fetch origin data --depth=1
+            git archive FETCH_HEAD | tar -x -C prev-data
+            echo "Loaded previous snapshot from origin/data."
+          else
+            echo "No existing data branch found; starting fresh."
+          fi
+
+      - name: Run job collector
+        env:
+          LIMIT: ${{ inputs.limit || '60' }}
+        run: |
+          python3 scripts/collect_jobs.py \
+            --out-dir dist/data \
+            --prev-dir prev-data \
+            --limit "$LIMIT"
+
+      - name: Upload collected data artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jobs-catalog
+          path: dist/data
+          retention-days: 14
+
+      - name: Publish catalog to data branch
+        run: |
+          WORK_DIR="$(mktemp -d)"
+          cp -r dist/data/. "$WORK_DIR/"
+          cd "$WORK_DIR"
+          git init -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          GENERATED_AT="$(python3 -c 'import json; print(json.load(open("manifest.json"))["generatedAt"])')"
+          TOTAL_JOBS="$(python3 -c 'import json; print(json.load(open("manifest.json"))["totalJobs"])')"
+          git commit -m "data: update jobs catalog (${TOTAL_JOBS} jobs @ ${GENERATED_AT})"
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin data:data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

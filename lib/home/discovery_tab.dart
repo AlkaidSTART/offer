@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../catalog.dart';
 import '../discovery.dart';
 import '../glass.dart';
 import '../haptics.dart';
@@ -44,14 +45,26 @@ class DiscoveryTab extends ConsumerWidget {
     required this.onEdit,
   });
 
+  String _formatUpdatedAt(DateTime dt) {
+    final local = dt.toLocal();
+    final m = local.month.toString().padLeft(2, '0');
+    final d = local.day.toString().padLeft(2, '0');
+    final h = local.hour.toString().padLeft(2, '0');
+    final min = local.minute.toString().padLeft(2, '0');
+    return '$m-$d $h:$min';
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = paletteOf(context);
+    final cat = ref.watch(catalog);
+    final allJobs = cat.jobs.isNotEmpty ? cat.jobs : jobs;
+    final allNews = cat.news;
     final q = searchQuery.trim().toLowerCase();
     final Map prefs =
         ref.read(settings)['prefs'] ??
         {'技术关键词': ref.read(storage)?.getString('ui.keywords') ?? ''};
-    final list = jobs
+    final list = allJobs
         .where(
           (j) =>
               (city == '城市' || city == j.$3) &&
@@ -65,231 +78,358 @@ class DiscoveryTab extends ConsumerWidget {
       list.sort((a, b) => priority(a) - priority(b));
     }
 
-    return ListView(
-      key: const PageStorageKey('discover'),
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 118),
-      children: [
-        heading(
-          '发现岗位',
-          subtitle: list.isEmpty ? '暂无岗位' : '${list.length} 个岗位',
-          action: pill('求职偏好', () async {
-            final done = await pushPage<bool>(context, const PreferencesPage());
-            if (done == true) onRecommendedChanged(true);
-          }, icon: Icons.tune_rounded),
-        ),
-        searchField,
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              spacing: 8,
+    final subtitle = cat.loading && allJobs.isEmpty
+        ? '正在同步最新岗位…'
+        : list.isEmpty
+        ? (cat.error ?? '暂无岗位')
+        : cat.generatedAt != null
+        ? '${list.length} 个岗位 · 更新于 ${_formatUpdatedAt(cat.generatedAt!)}'
+        : '${list.length} 个岗位';
+
+    return RefreshIndicator(
+      onRefresh: () async {
+        Haptics.tick();
+        final ok = await ref.read(catalog.notifier).refresh(force: true);
+        if (context.mounted) {
+          notice(context, ok ? '已同步最新岗位目录' : '同步失败，请检查网络后重试');
+        }
+      },
+      child: ListView(
+        key: const PageStorageKey('discover'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 118),
+        children: [
+          heading(
+            '发现岗位',
+            subtitle: subtitle,
+            action: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 pill(
-                  '推荐',
-                  () => onRecommendedChanged(true),
-                  selected: recommended,
+                  cat.loading ? '同步中' : '刷新',
+                  () async {
+                    if (cat.loading) return;
+                    Haptics.tick();
+                    final ok = await ref
+                        .read(catalog.notifier)
+                        .refresh(force: true);
+                    if (context.mounted) {
+                      notice(context, ok ? '已同步最新岗位目录' : '同步失败，请稍后重试');
+                    }
+                  },
+                  icon: Icons.sync_rounded,
                 ),
-                pill(
-                  '全部',
-                  () => onRecommendedChanged(false),
-                  selected: !recommended,
-                ),
-                pill(city, () async {
-                  final s = await choose(context, '城市', [
-                    '城市',
-                    ...jobs.map((j) => j.$3).toSet(),
-                  ], city);
-                  if (s != null) onCityChanged(s);
-                }, icon: Icons.expand_more_rounded),
-                pill(kind, () async {
-                  final s = await choose(context, '招聘类型', [
-                    '类型',
-                    '校招',
-                    '社招',
-                    '实习',
-                  ], kind);
-                  if (s != null) onKindChanged(s);
-                }, icon: Icons.expand_more_rounded),
-                pill(saved.isEmpty ? '收藏' : '收藏 ${saved.length}', () async {
-                  final result = await pushPage<(Job, String)>(
+                const SizedBox(width: 6),
+                pill('求职偏好', () async {
+                  final done = await pushPage<bool>(
                     context,
-                    Favorites(saved, onBookmark),
+                    const PreferencesPage(),
                   );
-                  if (result != null) {
-                    onEdit(job: result.$1, target: result.$2);
-                  }
-                }),
+                  if (done == true) onRecommendedChanged(true);
+                }, icon: Icons.tune_rounded),
               ],
             ),
           ),
-        ),
-        section(recommended ? '为你推荐' : '全部岗位'),
-        if (list.isEmpty)
-          Glass(
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-              child: Column(
+          searchField,
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                spacing: 8,
                 children: [
-                  Icon(
-                    Icons.travel_explore_rounded,
-                    color: p.textSecondary,
-                    size: 28,
+                  pill(
+                    '推荐',
+                    () => onRecommendedChanged(true),
+                    selected: recommended,
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    jobs.isEmpty ? '暂无岗位' : '没有匹配的岗位',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: p.textPrimary,
-                    ),
+                  pill(
+                    '全部',
+                    () => onRecommendedChanged(false),
+                    selected: !recommended,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    jobs.isEmpty
-                        ? '可先通过下方官方招聘通道投递，并一键记录到看板'
-                        : '试试放宽筛选条件或切换到「全部」',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, color: p.textSecondary),
-                  ),
-                  const SizedBox(height: 16),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      pill(
-                        '手动新增投递',
-                        () => onEdit(),
-                        selected: true,
-                        icon: Icons.add_rounded,
-                      ),
-                      pill(
-                        '设置求职偏好',
-                        () => pushPage(context, const PreferencesPage()),
-                      ),
-                    ],
-                  ),
+                  pill(city, () async {
+                    final s = await choose(context, '城市', [
+                      '城市',
+                      ...allJobs.map((j) => j.$3).toSet(),
+                    ], city);
+                    if (s != null) onCityChanged(s);
+                  }, icon: Icons.expand_more_rounded),
+                  pill(kind, () async {
+                    final s = await choose(context, '招聘类型', [
+                      '类型',
+                      '校招',
+                      '社招',
+                      '实习',
+                    ], kind);
+                    if (s != null) onKindChanged(s);
+                  }, icon: Icons.expand_more_rounded),
+                  pill(saved.isEmpty ? '收藏' : '收藏 ${saved.length}', () async {
+                    final result = await pushPage<(Job, String)>(
+                      context,
+                      Favorites(saved, onBookmark),
+                    );
+                    if (result != null) {
+                      onEdit(job: result.$1, target: result.$2);
+                    }
+                  }),
                 ],
               ),
             ),
-          )
-        else
-          group([
-            for (final j in list)
-              ListTile(
-                leading: Logo(j.$1),
-                title: Text(
-                  j.$2,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: p.textPrimary,
-                  ),
-                ),
-                subtitle: Text(
-                  '${j.$1} · ${j.$3} · ${j.$4}',
-                  style: TextStyle(color: p.textSecondary, fontSize: 13),
-                ),
-                trailing: favoriteButton(j),
-                onTap: () => onShowJob(j),
-              ),
-          ]),
-        if (q.isEmpty) ...[
-          section(
-            '官方招聘直达',
-            dotColor: p.stageApplied,
-            trailing: const MiniTag('官网为准'),
           ),
-          group([
-            for (final entry in sources.entries)
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 4,
+          section(recommended ? '为你推荐' : '全部岗位'),
+          if (list.isEmpty)
+            Glass(
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 24,
                 ),
-                leading: Logo(entry.key),
-                title: Text(
-                  entry.key,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15.5,
-                    color: p.textPrimary,
-                  ),
-                ),
-                subtitle: Text(
-                  entry.value.replaceFirst('https://', ''),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: p.textTertiary),
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
+                child: Column(
                   children: [
-                    pill(
-                      '记录',
-                      () => onEdit(
-                        presetCompany: entry.key,
-                        presetLink: entry.value,
-                      ),
-                      selected: true,
+                    Icon(
+                      Icons.travel_explore_rounded,
+                      color: p.textSecondary,
+                      size: 28,
                     ),
-                    const SizedBox(width: 4),
-                    IconButton(
-                      tooltip: '打开官网',
-                      icon: Icon(
-                        Icons.open_in_new_rounded,
-                        size: 19,
-                        color: p.textSecondary,
+                    const SizedBox(height: 10),
+                    Text(
+                      cat.loading && allJobs.isEmpty
+                          ? '正在拉取最新岗位…'
+                          : allJobs.isEmpty
+                          ? '暂无岗位'
+                          : '没有匹配的岗位',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: p.textPrimary,
                       ),
-                      onPressed: () {
-                        Haptics.tick();
-                        openSite(context, entry.value);
-                      },
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      allJobs.isEmpty
+                          ? '下拉或点击下方按钮同步每日抓取的公开岗位，也可直接从官网入口投递'
+                          : '试试放宽筛选条件或切换到「全部」',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 13, color: p.textSecondary),
+                    ),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        if (allJobs.isEmpty)
+                          pill(
+                            cat.loading ? '同步中…' : '立即同步岗位',
+                            () {
+                              if (!cat.loading) {
+                                ref.read(catalog.notifier).refresh(force: true);
+                              }
+                            },
+                            selected: true,
+                            icon: Icons.sync_rounded,
+                          ),
+                        pill(
+                          '手动新增投递',
+                          () => onEdit(),
+                          selected: allJobs.isNotEmpty,
+                          icon: Icons.add_rounded,
+                        ),
+                        pill(
+                          '设置求职偏好',
+                          () => pushPage(context, const PreferencesPage()),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-                onTap: () {
-                  Haptics.tick();
-                  openSite(context, entry.value);
-                },
               ),
-          ]),
-          section('招聘公告', dotColor: p.stageWritten),
-          group([
-            if (news.isEmpty)
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                leading: Icon(
-                  Icons.campaign_outlined,
-                  size: 20,
-                  color: p.textSecondary,
+            )
+          else
+            group([
+              for (final j in list)
+                Builder(
+                  builder: (context) {
+                    final detail = cat.detailFor(j);
+                    final meta = [
+                      j.$1,
+                      j.$3,
+                      j.$4,
+                      if (detail != null && detail.salary.isNotEmpty)
+                        detail.salary,
+                      if (detail != null && detail.sourceName.isNotEmpty)
+                        detail.sourceName,
+                    ].join(' · ');
+                    return ListTile(
+                      leading: Logo(j.$1),
+                      title: Text(
+                        j.$2,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: p.textPrimary,
+                        ),
+                      ),
+                      subtitle: Text(
+                        meta,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: p.textSecondary, fontSize: 13),
+                      ),
+                      trailing: favoriteButton(j),
+                      onTap: () => onShowJob(j),
+                    );
+                  },
                 ),
-                minLeadingWidth: 24,
-                title: Text(
-                  '暂无招聘公告',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w500,
-                    fontSize: 15,
+            ]),
+          if (q.isEmpty) ...[
+            section(
+              '官方招聘直达',
+              dotColor: p.stageApplied,
+              trailing: const MiniTag('官网为准'),
+            ),
+            group([
+              for (final entry in sources.entries)
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 4,
+                  ),
+                  leading: Logo(entry.key),
+                  title: Text(
+                    entry.key,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15.5,
+                      color: p.textPrimary,
+                    ),
+                  ),
+                  subtitle: Text(
+                    entry.value.replaceFirst('https://', ''),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: p.textTertiary),
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      pill(
+                        '记录',
+                        () => onEdit(
+                          presetCompany: entry.key,
+                          presetLink: entry.value,
+                        ),
+                        selected: true,
+                      ),
+                      const SizedBox(width: 4),
+                      IconButton(
+                        tooltip: '打开官网',
+                        icon: Icon(
+                          Icons.open_in_new_rounded,
+                          size: 19,
+                          color: p.textSecondary,
+                        ),
+                        onPressed: () {
+                          Haptics.tick();
+                          openSite(context, entry.value);
+                        },
+                      ),
+                    ],
+                  ),
+                  onTap: () {
+                    Haptics.tick();
+                    openSite(context, entry.value);
+                  },
+                ),
+            ]),
+            section(
+              '招聘平台直达',
+              dotColor: p.stageInterview,
+              trailing: const MiniTag('综合/校招'),
+            ),
+            group([
+              for (final entry in platformSources.entries)
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 4,
+                  ),
+                  leading: Logo(entry.key),
+                  title: Text(
+                    entry.key,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15.5,
+                      color: p.textPrimary,
+                    ),
+                  ),
+                  subtitle: Text(
+                    entry.value.replaceFirst('https://', ''),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: p.textTertiary),
+                  ),
+                  trailing: IconButton(
+                    tooltip: '打开平台',
+                    icon: Icon(
+                      Icons.open_in_new_rounded,
+                      size: 19,
+                      color: p.textSecondary,
+                    ),
+                    onPressed: () {
+                      Haptics.tick();
+                      openSite(context, entry.value);
+                    },
+                  ),
+                  onTap: () {
+                    Haptics.tick();
+                    openSite(context, entry.value);
+                  },
+                ),
+            ]),
+            section('招聘公告', dotColor: p.stageWritten),
+            group([
+              if (allNews.isEmpty && news.isEmpty)
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  leading: Icon(
+                    Icons.campaign_outlined,
+                    size: 20,
                     color: p.textSecondary,
                   ),
+                  minLeadingWidth: 24,
+                  title: Text(
+                    '暂无招聘公告',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w500,
+                      fontSize: 15,
+                      color: p.textSecondary,
+                    ),
+                  ),
+                  trailing: Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: p.textTertiary,
+                  ),
+                  onTap: () => pushPage(context, const NewsPage()),
                 ),
-                trailing: Icon(
-                  Icons.chevron_right_rounded,
-                  size: 18,
-                  color: p.textTertiary,
+              for (final n in allNews)
+                ListTile(
+                  leading: Logo(n.company),
+                  title: Text(n.title),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => pushPage(context, const NewsPage()),
                 ),
-                onTap: () => pushPage(context, const NewsPage()),
-              ),
-            for (final n in news)
-              ListTile(
-                title: Text(n.$2),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => pushPage(context, const NewsPage()),
-              ),
-          ]),
+              for (final n in news)
+                ListTile(
+                  title: Text(n.$2),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => pushPage(context, const NewsPage()),
+                ),
+            ]),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

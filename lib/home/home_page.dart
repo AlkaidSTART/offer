@@ -8,6 +8,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../catalog.dart';
 import '../countdown.dart';
 import '../details.dart';
 import '../discovery.dart';
@@ -105,7 +106,8 @@ class _HomeState extends ConsumerState<Home> {
         opts['started'] != true && prefs?.getString('ui.preview.v1') == null;
     batch = opts['current'] ?? batches.first;
     final ids = prefs?.getStringList('ui.saved') ?? [];
-    saved.addAll(jobs.where((j) => ids.contains(jobKey(j))));
+    final allJobs = [...jobs, ...ref.read(catalog).jobs];
+    saved.addAll(allJobs.where((j) => ids.contains(jobKey(j))));
   }
 
   @override
@@ -482,6 +484,15 @@ class _HomeState extends ConsumerState<Home> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<CatalogState>(catalog, (prev, next) {
+      if (next.items.isEmpty) return;
+      final ids = ref.read(storage)?.getStringList('ui.saved') ?? const [];
+      if (ids.isEmpty) return;
+      final matched = next.jobs.where((j) => ids.contains(jobKey(j)));
+      if (matched.any((j) => !saved.contains(j))) {
+        setState(() => saved.addAll(matched));
+      }
+    });
     final opts = ref.watch(settings);
     final p = paletteOf(context);
     Haptics.enabled = opts['haptics'] != false;
