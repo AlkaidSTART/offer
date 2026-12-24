@@ -23,50 +23,34 @@ class _WelcomeState extends ConsumerState<Welcome> {
     final p = paletteOf(context);
     return Surface(
       ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         children: [
-          SizedBox(height: MediaQuery.sizeOf(context).height * 0.04),
+          SizedBox(height: MediaQuery.sizeOf(context).height * 0.03),
           heroArt(Icons.work_outline_rounded),
-          const SizedBox(height: 6),
-          Center(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4.5),
-              decoration: BoxDecoration(
-                color: p.track,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: p.border, width: 0.7),
-              ),
-              child: Text(
-                '本地优先 · 开源 · 无广告',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.3,
-                  color: p.textSecondary,
-                ),
-              ),
-            ),
-          ).enter(index: 0, slideY: 0.08),
-          const SizedBox(height: 12),
           Text(
             '欢迎使用 Offer',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 32,
-              letterSpacing: -0.6,
+              fontWeight: FontWeight.w700,
+              fontSize: 30,
+              letterSpacing: -0.7,
               color: p.textPrimary,
+              height: 1.15,
             ),
-          ).enter(index: 1, slideY: 0.1),
+          ).enter(index: 0, slideY: 0.06),
           const SizedBox(height: 8),
           Text(
             '快速记录投递，清晰跟进每一轮面试与安排。',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14.5, color: p.textSecondary),
-          ).enter(index: 2, slideY: 0.1),
+            style: TextStyle(
+              fontSize: 14.5,
+              color: p.textSecondary,
+              height: 1.4,
+            ),
+          ).enter(index: 1, slideY: 0.06),
           const SizedBox(height: 28),
           ListTileTheme(
-            data: const ListTileThemeData(minTileHeight: 64),
+            data: const ListTileThemeData(minTileHeight: 60),
             child: group([
               setting(Icons.layers_outlined, '选择求职批次', batch, () async {
                 final v = await pushPage<String>(context, BatchesPage(batch));
@@ -85,20 +69,20 @@ class _WelcomeState extends ConsumerState<Welcome> {
                 () => pushPage(context, const TransferPage()),
               ),
             ]),
-          ).enter(index: 3, slideY: 0.08),
-          const SizedBox(height: 20),
-          Text(
-            '数据仅保存在你的设备中，无需注册账号。',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12.5, color: p.textTertiary),
-          ).enter(index: 4),
+          ).enter(index: 2, slideY: 0.05),
           primary('开始使用', () async {
             final store = ref.read(settings.notifier);
             await store.put('current', batch);
             await store.put('started', true);
             Haptics.success();
             if (mounted) widget.finish();
-          }).popIn(index: 4),
+          }).popIn(index: 3),
+          const SizedBox(height: 16),
+          Text(
+            '数据仅保存在你的设备中，无需注册账号，开源无广告。',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12.5, color: p.textTertiary),
+          ).enter(index: 4),
         ],
       ),
     );

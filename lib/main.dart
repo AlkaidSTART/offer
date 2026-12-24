@@ -42,21 +42,22 @@ class MyApp extends ConsumerWidget {
     final mode = AppThemeMode.fromKey(ref.watch(settings)['theme'] as String?);
     final p = AppPalette.resolve(mode);
     const brightness = Brightness.light;
-    final scheme = ColorScheme.fromSeed(
-      seedColor: p.accent,
-      brightness: brightness,
-      surface: p.elevated,
-    ).copyWith(
-      primary: p.accent,
-      onPrimary: p.primaryFg,
-      secondary: p.accentInk,
-      surface: p.elevated,
-      onSurface: p.textPrimary,
-      onSurfaceVariant: p.textSecondary,
-      outline: p.border,
-      outlineVariant: p.divider,
-      error: p.danger,
-    );
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: p.accent,
+          brightness: brightness,
+          surface: p.elevated,
+        ).copyWith(
+          primary: p.accent,
+          onPrimary: p.primaryFg,
+          secondary: p.accentInk,
+          surface: p.elevated,
+          onSurface: p.textPrimary,
+          onSurfaceVariant: p.textSecondary,
+          outline: p.border,
+          outlineVariant: p.divider,
+          error: p.danger,
+        );
     final themeData = ThemeData(
       brightness: brightness,
       colorScheme: scheme,
@@ -68,10 +69,11 @@ class MyApp extends ConsumerWidget {
       dialogTheme: DialogThemeData(
         backgroundColor: p.elevated,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         titleTextStyle: TextStyle(
-          fontSize: 18.5,
+          fontSize: 18,
           fontWeight: FontWeight.w700,
+          letterSpacing: -0.3,
           color: p.textPrimary,
         ),
       ),
@@ -80,7 +82,7 @@ class MyApp extends ConsumerWidget {
         surfaceTintColor: Colors.transparent,
         dragHandleColor: p.textTertiary.withValues(alpha: 0.45),
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
         ),
       ),
       listTileTheme: ListTileThemeData(
@@ -102,9 +104,9 @@ class MyApp extends ConsumerWidget {
         shape: const StadiumBorder(),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: const Color(0xff3c4048),
-        contentTextStyle: const TextStyle(color: Color(0xfffafafb)),
-        actionTextColor: const Color(0xffbfd2ef),
+        backgroundColor: const Color(0xff0f172a),
+        contentTextStyle: const TextStyle(color: Color(0xffffffff)),
+        actionTextColor: const Color(0xff93c5fd),
         behavior: SnackBarBehavior.floating,
         insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 84),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -117,7 +119,9 @@ class MyApp extends ConsumerWidget {
           foregroundColor: p.textPrimary,
           side: BorderSide(color: p.border, width: 1),
           minimumSize: const Size.fromHeight(48),
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
@@ -125,9 +129,14 @@ class MyApp extends ConsumerWidget {
         style: FilledButton.styleFrom(
           backgroundColor: p.primaryBg,
           foregroundColor: p.primaryFg,
-          minimumSize: const Size.fromHeight(52),
-          shape: const StadiumBorder(),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          minimumSize: const Size.fromHeight(50),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 15.5,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       switchTheme: SwitchThemeData(
@@ -376,8 +385,7 @@ class _HomeState extends ConsumerState<Home> {
                 ),
         ),
       ),
-      radius: 30,
-      blur: true,
+      radius: 14,
     );
   }
 
@@ -404,10 +412,7 @@ class _HomeState extends ConsumerState<Home> {
         '已归档「${target.company}」',
         actionLabel: '撤销',
         onAction: () {
-          final current = ref
-              .read(board)
-              .where((e) => e == target)
-              .firstOrNull;
+          final current = ref.read(board).where((e) => e == target).firstOrNull;
           if (current != null) {
             ref.read(board.notifier).save(current.toggleArchive(), current);
           }
@@ -419,10 +424,7 @@ class _HomeState extends ConsumerState<Home> {
         '已移入回收站，30 天内可恢复',
         actionLabel: '撤销',
         onAction: () {
-          final current = ref
-              .read(board)
-              .where((e) => e == target)
-              .firstOrNull;
+          final current = ref.read(board).where((e) => e == target).firstOrNull;
           if (current != null) {
             ref.read(board.notifier).save(current.recycle(), current);
           }
@@ -442,10 +444,7 @@ class _HomeState extends ConsumerState<Home> {
     final timeLabel = a.isUpcomingInterview && a.scheduledAt != null
         ? formatRelativeTime(a.scheduledAt!)
         : (staleWait ? '等待 $wait 天' : a.time);
-    final meta = [
-      a.role,
-      a.city,
-    ].where((s) => s.isNotEmpty).join(' · ');
+    final meta = [a.role, a.city].where((s) => s.isNotEmpty).join(' · ');
 
     return ListTile(
       contentPadding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
@@ -486,7 +485,8 @@ class _HomeState extends ConsumerState<Home> {
         children: [
           ConstrainedBox(
             constraints: BoxConstraints(
-              maxWidth: MediaQuery.sizeOf(context).width * (manage ? 0.30 : 0.28),
+              maxWidth:
+                  MediaQuery.sizeOf(context).width * (manage ? 0.30 : 0.28),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -522,11 +522,7 @@ class _HomeState extends ConsumerState<Home> {
               visualDensity: VisualDensity.compact,
               constraints: const BoxConstraints.tightFor(width: 32, height: 32),
               padding: EdgeInsets.zero,
-              icon: Icon(
-                Icons.edit_outlined,
-                size: 17,
-                color: p.textTertiary,
-              ),
+              icon: Icon(Icons.edit_outlined, size: 17, color: p.textTertiary),
               onPressed: () {
                 Haptics.tick();
                 edit(old: a);
@@ -613,74 +609,77 @@ class _HomeState extends ConsumerState<Home> {
       return Padding(
         padding: const EdgeInsets.only(top: 12),
         child: PressScale(
-          scale: 0.98,
+          scale: 0.985,
           haptic: true,
           child: Glass(
             InkWell(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(16),
               onTap: () => openTimeline(next),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
+              child: IntrinsicHeight(
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: p.stageInterview,
-                        borderRadius: BorderRadius.circular(11),
-                      ),
-                      child: const Icon(
-                        Icons.event_available_rounded,
-                        color: Colors.white,
-                        size: 19,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
+                    Container(width: 3.5, color: p.stageInterview),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '下一场安排 · $rel',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.event_available_rounded,
                               color: p.stageInterview,
-                              fontFeatures: const [FontFeature.tabularFigures()],
+                              size: 20,
                             ),
-                          ),
-                          const SizedBox(height: 1),
-                          Text(
-                            '${next.company}${next.role.isEmpty ? '' : ' · ${next.role}'} · ${next.status}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                              color: p.textPrimary,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    '下一场安排 · $rel',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: p.stageInterview,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${next.company}${next.role.isEmpty ? '' : ' · ${next.role}'} · ${next.status}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: p.textPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              color: p.textTertiary,
+                              size: 19,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      color: p.accentInk.withValues(alpha: 0.7),
-                      size: 20,
                     ),
                   ],
                 ),
               ),
             ),
-            color: p.cardTop.withValues(alpha: 0.76),
-            radius: 20,
-            blur: true,
+            radius: 16,
           ),
         ),
       );
@@ -704,11 +703,7 @@ class _HomeState extends ConsumerState<Home> {
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.schedule_rounded,
-                      color: p.warning,
-                      size: 20,
-                    ),
+                    Icon(Icons.schedule_rounded, color: p.warning, size: 20),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -741,6 +736,169 @@ class _HomeState extends ConsumerState<Home> {
   }
 
   Widget overview(List<Application> all) {
+    final p = paletteOf(context);
+    final delivered = all.where((a) => a.stage != '待投递').length;
+    final interviews = all.where((a) => a.stage.startsWith('面试')).length;
+    final offers = all.where((a) => a.stage == 'Offer').length;
+    final upcoming = all.where((a) => a.isUpcomingInterview).toList()
+      ..sort((a, b) => a.scheduledAt!.compareTo(b.scheduledAt!));
+
+    Widget metric(String value, String label) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 30,
+              height: 1.05,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -1.1,
+              color: p.textPrimary,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(label, style: TextStyle(fontSize: 12.5, color: p.textSecondary)),
+        ],
+      ),
+    );
+
+    return ListView(
+      key: const PageStorageKey('dashboard'),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
+      children: [
+        heading('概览', action: batchButton()),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 10, 4, 24),
+          child: Row(
+            children: [
+              metric('$delivered', '已投递'),
+              Container(width: 1, height: 42, color: p.divider),
+              const SizedBox(width: 18),
+              metric('$interviews', '面试中'),
+              Container(width: 1, height: 42, color: p.divider),
+              const SizedBox(width: 18),
+              metric('$offers', 'Offer'),
+            ],
+          ),
+        ),
+        section('下一场面试'),
+        if (upcoming.isNotEmpty)
+          PressScale(
+            haptic: true,
+            child: Glass(
+              InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => openTimeline(upcoming.first),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              formatRelativeTime(upcoming.first.scheduledAt!),
+                              style: TextStyle(
+                                color: p.textSecondary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              upcoming.first.status,
+                              style: TextStyle(
+                                color: p.textPrimary,
+                                fontSize: 22,
+                                letterSpacing: -0.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              [
+                                upcoming.first.role,
+                                upcoming.first.company,
+                              ].where((s) => s.isNotEmpty).join(' · '),
+                              style: TextStyle(
+                                color: p.textSecondary,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_right_rounded, color: p.textTertiary),
+                    ],
+                  ),
+                ),
+              ),
+              color: p.track,
+              radius: 18,
+            ),
+          )
+        else
+          Glass(
+            Padding(
+              padding: const EdgeInsets.all(17),
+              child: Row(
+                children: [
+                  Icon(Icons.event_outlined, color: p.textTertiary, size: 20),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      '暂无已安排的面试',
+                      style: TextStyle(color: p.textSecondary, fontSize: 14),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            color: p.track,
+            radius: 16,
+          ),
+        section('接下来'),
+        group([
+          ListTile(
+            leading: Icon(Icons.edit_note_rounded, color: p.textSecondary),
+            title: Text('记录一次投递', style: TextStyle(color: p.textPrimary)),
+            trailing: Icon(Icons.chevron_right_rounded, color: p.textTertiary),
+            onTap: edit,
+          ),
+          ListTile(
+            leading: Icon(Icons.list_alt_rounded, color: p.textSecondary),
+            title: Text('查看所有申请', style: TextStyle(color: p.textPrimary)),
+            trailing: Icon(Icons.chevron_right_rounded, color: p.textTertiary),
+            onTap: () => selectTab(1),
+          ),
+        ]),
+        section(
+          '最近申请',
+          trailing: TextButton(
+            onPressed: () => selectTab(1),
+            child: Text('全部', style: TextStyle(color: p.textSecondary)),
+          ),
+        ),
+        if (all.isEmpty)
+          Glass(
+            Padding(
+              padding: const EdgeInsets.all(18),
+              child: Text(
+                '添加第一条申请，开始整理求职进度。',
+                style: TextStyle(color: p.textSecondary),
+              ),
+            ),
+          )
+        else
+          group(all.take(3).map((a) => record(a)).toList()),
+      ],
+    );
+  }
+
+  Widget applications(List<Application> all) {
     final p = paletteOf(context);
     final q = searches.first.text.toLowerCase().trim();
     final byStage = <String, List<Application>>{};
@@ -800,12 +958,12 @@ class _HomeState extends ConsumerState<Home> {
                       pill(
                         boardType,
                         () async {
-                          final picked = await choose(
-                            context,
-                            '按招聘类型筛选',
-                            ['全部类型', '校招', '实习', '社招'],
-                            boardType,
-                          );
+                          final picked = await choose(context, '按招聘类型筛选', [
+                            '全部类型',
+                            '校招',
+                            '实习',
+                            '社招',
+                          ], boardType);
                           if (mounted && picked != null) {
                             setState(() => boardType = picked);
                           }
@@ -853,9 +1011,7 @@ class _HomeState extends ConsumerState<Home> {
                     const SizedBox(height: 6),
                     Center(
                       child: Text(
-                        q.isEmpty
-                            ? '记下第一条投递，轻松跟进每一轮面试'
-                            : '试试清空搜索词或切换求职批次',
+                        q.isEmpty ? '记下第一条投递，轻松跟进每一轮面试' : '试试清空搜索词或切换求职批次',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 13.5,
@@ -877,7 +1033,7 @@ class _HomeState extends ConsumerState<Home> {
                       icon: const Icon(Icons.explore_outlined, size: 19),
                       onPressed: () {
                         Haptics.tick();
-                        selectTab(1);
+                        selectTab(2);
                       },
                       label: const Text('去发现岗位'),
                     ),
@@ -989,40 +1145,29 @@ class _HomeState extends ConsumerState<Home> {
             ], kind);
             if (mounted && s != null) setState(() => kind = s);
           }, icon: Icons.expand_more_rounded),
-          pill(
-            saved.isEmpty ? '收藏' : '收藏 ${saved.length}',
-            () async {
-              final result = await pushPage<(Job, String)>(
-                context,
-                Favorites(saved, bookmark),
-              );
-              if (mounted && result != null) {
-                edit(job: result.$1, target: result.$2);
-              }
-            },
-          ),
+          pill(saved.isEmpty ? '收藏' : '收藏 ${saved.length}', () async {
+            final result = await pushPage<(Job, String)>(
+              context,
+              Favorites(saved, bookmark),
+            );
+            if (mounted && result != null) {
+              edit(job: result.$1, target: result.$2);
+            }
+          }),
         ]),
         section(recommended ? '为你推荐' : '全部岗位'),
         if (list.isEmpty)
           Glass(
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
               child: Column(
                 children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: p.track,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(
-                      Icons.travel_explore_rounded,
-                      color: p.textPrimary,
-                      size: 25,
-                    ),
+                  Icon(
+                    Icons.travel_explore_rounded,
+                    color: p.textSecondary,
+                    size: 28,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   Text(
                     jobs.isEmpty ? '暂无岗位' : '没有匹配的岗位',
                     style: TextStyle(
@@ -1039,7 +1184,7 @@ class _HomeState extends ConsumerState<Home> {
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 13, color: p.textSecondary),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -1145,28 +1290,24 @@ class _HomeState extends ConsumerState<Home> {
           group([
             if (news.isEmpty)
               ListTile(
-                leading: Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: p.track,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    Icons.campaign_outlined,
-                    size: 18,
-                    color: p.textSecondary,
-                  ),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                leading: Icon(
+                  Icons.campaign_outlined,
+                  size: 20,
+                  color: p.textSecondary,
                 ),
+                minLeadingWidth: 24,
                 title: Text(
                   '暂无招聘公告',
                   style: TextStyle(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 15,
                     color: p.textSecondary,
                   ),
                 ),
                 trailing: Icon(
                   Icons.chevron_right_rounded,
+                  size: 18,
                   color: p.textTertiary,
                 ),
                 onTap: () => pushPage(context, const NewsPage()),
@@ -1187,7 +1328,9 @@ class _HomeState extends ConsumerState<Home> {
     final p = paletteOf(context);
     final allRows = ref.watch(board);
     final archivedCount = allRows.where((a) => a.visible && a.archived).length;
-    final trashCount = allRows.where((a) => !a.visible && a.remaining > 0).length;
+    final trashCount = allRows
+        .where((a) => !a.visible && a.remaining > 0)
+        .length;
     final interviewCount = list.where((a) => a.stage == '面试中').length;
     final offerCount = list.where((a) => a.stage == 'Offer').length;
     final appliedCount = list.where((a) => a.stage != '待投递').length;
@@ -1195,7 +1338,7 @@ class _HomeState extends ConsumerState<Home> {
       ref.watch(settings)['theme'] as String?,
     );
 
-    Widget quickStat(String label, int val, Color color) => Expanded(
+    Widget quickStat(String label, int val, {Color? valueColor}) => Expanded(
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: () {
@@ -1203,21 +1346,21 @@ class _HomeState extends ConsumerState<Home> {
           pushPage(context, Stats(batch));
         },
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.symmetric(vertical: 14),
           child: Column(
             children: [
               Text(
                 '$val',
                 style: TextStyle(
-                  fontSize: 23,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                  color: color,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.6,
+                  color: valueColor ?? p.textPrimary,
                   height: 1.1,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 4),
               Text(
                 label,
                 style: TextStyle(
@@ -1236,14 +1379,38 @@ class _HomeState extends ConsumerState<Home> {
       key: const PageStorageKey('manage'),
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 118),
       children: [
-        heading('投递管理', subtitle: '维护投递与面试进度', action: batchButton()),
+        heading('我的', subtitle: '求职配置与数据管理', action: batchButton()),
         Glass(
-          Row(
-            children: [
-              quickStat('已投递', appliedCount, p.stageApplied),
-              quickStat('面试中', interviewCount, p.stageInterview),
-              quickStat('Offer', offerCount, p.stageOffer),
-            ],
+          IntrinsicHeight(
+            child: Row(
+              children: [
+                quickStat('已投递', appliedCount),
+                VerticalDivider(
+                  width: 1,
+                  thickness: 0.8,
+                  indent: 14,
+                  endIndent: 14,
+                  color: p.divider,
+                ),
+                quickStat(
+                  '面试中',
+                  interviewCount,
+                  valueColor: interviewCount > 0 ? p.accent : null,
+                ),
+                VerticalDivider(
+                  width: 1,
+                  thickness: 0.8,
+                  indent: 14,
+                  endIndent: 14,
+                  color: p.divider,
+                ),
+                quickStat(
+                  'Offer',
+                  offerCount,
+                  valueColor: offerCount > 0 ? p.stageOffer : null,
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 12),
@@ -1328,10 +1495,7 @@ class _HomeState extends ConsumerState<Home> {
         group([
           if (list.isEmpty)
             ListTile(
-              title: Text(
-                '暂无记录',
-                style: TextStyle(color: p.textSecondary),
-              ),
+              title: Text('暂无记录', style: TextStyle(color: p.textSecondary)),
             ),
           for (final a in list.take(3)) record(a, manage: true),
         ]),
@@ -1384,32 +1548,27 @@ class _HomeState extends ConsumerState<Home> {
         ]),
         section('偏好与帮助', dotColor: p.stageWritten),
         group([
-          setting(
-            Icons.palette_outlined,
-            '外观主题',
-            currentTheme.label,
-            () async {
-              final chosen = await pickThemeMode(context, currentTheme);
-              if (chosen != null && mounted) {
-                Haptics.success();
-                ref.read(settings.notifier).put('theme', chosen.key);
-              }
-            },
-          ),
+          setting(Icons.palette_outlined, '外观主题', currentTheme.label, () async {
+            final chosen = await pickThemeMode(context, currentTheme);
+            if (chosen != null && mounted) {
+              Haptics.success();
+              ref.read(settings.notifier).put('theme', chosen.key);
+            }
+          }),
           SwitchListTile.adaptive(
-            secondary: Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: p.track,
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: Icon(Icons.vibration_rounded, color: p.textPrimary, size: 17.5),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 2,
+            ),
+            secondary: Icon(
+              Icons.vibration_rounded,
+              color: p.textSecondary,
+              size: 20,
             ),
             title: Text(
               '触觉震动',
               style: TextStyle(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 fontSize: 15,
                 color: p.textPrimary,
               ),
@@ -1429,32 +1588,14 @@ class _HomeState extends ConsumerState<Home> {
           ),
         ]),
         Padding(
-          padding: const EdgeInsets.only(top: 18, bottom: 8),
+          padding: const EdgeInsets.only(top: 20, bottom: 8),
           child: Center(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: p.track,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 6,
-                children: [
-                  Icon(
-                    Icons.verified_user_outlined,
-                    size: 14,
-                    color: p.textSecondary,
-                  ),
-                  Text(
-                    '本地存储 · 无需注册 · 无广告',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: p.textSecondary,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
+            child: Text(
+              '本地存储 · 无需注册 · 无广告',
+              style: TextStyle(
+                fontSize: 12,
+                color: p.textTertiary,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -1477,7 +1618,7 @@ class _HomeState extends ConsumerState<Home> {
         }),
       );
     }
-    final list = tab == 1
+    final list = tab == 2
         ? const <Application>[]
         : ref
               .watch(board)
@@ -1489,7 +1630,7 @@ class _HomeState extends ConsumerState<Home> {
               )
               .toList();
     final showQuickAdd =
-        tab == 0 &&
+        tab == 1 &&
         list.isNotEmpty &&
         MediaQuery.viewInsetsOf(context).bottom == 0;
 
@@ -1513,7 +1654,8 @@ class _HomeState extends ConsumerState<Home> {
                 key: ValueKey(tab),
                 child: switch (tab) {
                   0 => overview(list),
-                  1 => discovery(),
+                  1 => applications(list),
+                  2 => discovery(),
                   _ => management(list),
                 },
               ),
@@ -1712,9 +1854,7 @@ class _HomeState extends ConsumerState<Home> {
                                           ),
                                           decoration: BoxDecoration(
                                             color: hovering
-                                                ? cStage.withValues(
-                                                    alpha: 0.16,
-                                                  )
+                                                ? cStage.withValues(alpha: 0.16)
                                                 : Colors.transparent,
                                             borderRadius: BorderRadius.circular(
                                               16,
@@ -1763,9 +1903,14 @@ class _HomeState extends ConsumerState<Home> {
                           activeTint: p.accent,
                           items: const [
                             LiquidTabItem(
-                              label: '进度',
+                              label: '概览',
                               icon: CupertinoIcons.layers,
                               activeIcon: CupertinoIcons.layers_fill,
+                            ),
+                            LiquidTabItem(
+                              label: '申请',
+                              icon: CupertinoIcons.doc_text,
+                              activeIcon: CupertinoIcons.doc_text_fill,
                             ),
                             LiquidTabItem(
                               label: '发现',
@@ -1773,9 +1918,9 @@ class _HomeState extends ConsumerState<Home> {
                               activeIcon: CupertinoIcons.compass_fill,
                             ),
                             LiquidTabItem(
-                              label: '管理',
-                              icon: CupertinoIcons.briefcase,
-                              activeIcon: CupertinoIcons.briefcase_fill,
+                              label: '我的',
+                              icon: CupertinoIcons.person,
+                              activeIcon: CupertinoIcons.person_fill,
                             ),
                           ],
                         ),

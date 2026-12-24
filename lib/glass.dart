@@ -1,7 +1,6 @@
 import 'dart:ui';
 
 import 'package:animations/animations.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,17 +9,17 @@ import 'haptics.dart';
 import 'model.dart';
 import 'motion.dart';
 
-// Gentle Swiss Minimalism + Liquid Glass fallback tokens.
+// Quiet monochrome light and warm-white design tokens.
 // Prefer `paletteOf(context)` everywhere in widgets.
-const mint = Color(0xffe2e5eb),
-    ink = Color(0xff2c2f36),
-    green = Color(0xff4e74a8),
-    muted = Color(0xff6e727b),
-    headingInk = Color(0xff2c2f36);
+const mint = Color(0xfff2f2f7),
+    ink = Color(0xff1d1d1f),
+    green = Color(0xff48484a),
+    muted = Color(0xff6e6e73),
+    headingInk = Color(0xff1d1d1f);
 
 enum AppThemeMode {
-  light('light', '明亮'),
-  cream('cream', '暖纸');
+  light('light', '纯白'),
+  cream('cream', '暖白');
 
   final String key;
   final String label;
@@ -132,106 +131,106 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.success,
   });
 
-  // 瑞士极简 · 柔雾玻璃 (Soft Swiss Light)
+  // 纯白 · 石墨灰 (Pure White)
   static const light = AppPalette(
     mode: AppThemeMode.light,
-    bg: Color(0xfff4f4f2),
-    ambientTop: Color(0x146e88b5),
-    ambientBottom: Color(0x106a7280),
-    cardTop: Color(0xe6ffffff),
-    cardBottom: Color(0xccf5f6f8),
-    glassRimTop: Color(0xebffffff),
-    glassRimBottom: Color(0x092c2f36),
-    glassHighlight: Color(0xccffffff),
-    elevated: Color(0xf8fbfbfc),
-    border: Color(0x0a2c2f36),
-    divider: Color(0x0c2c2f36),
-    shadow: Color(0x0b2c2f36),
-    textPrimary: Color(0xff2c2f36),
-    textSecondary: Color(0xff6e727b),
-    textTertiary: Color(0xff9ea2aa),
-    accent: Color(0xff3f444d),
-    accentSoft: Color(0xffe4e7ec),
-    accentInk: Color(0xff2c2f36),
-    primaryBg: Color(0xff3c4048),
-    primaryFg: Color(0xfffafafb),
-    pillSelectedBg: Color(0xffe2e5eb),
-    pillSelectedFg: Color(0xff252830),
-    pillBg: Color(0xbaffffff),
-    pillBorder: Color(0x122c2f36),
-    pillFg: Color(0xff5f636c),
-    track: Color(0x0f2c2f36),
-    navTop: Color(0xa6ffffff),
-    navBottom: Color(0x82eceef1),
-    navBorder: Color(0xd6ffffff),
-    navIndicatorTop: Color(0xf5ffffff),
-    navIndicatorBottom: Color(0xd4f4f5f7),
-    navIndicatorBorder: Color(0xf2ffffff),
-    navActiveFg: Color(0xff2c2f36),
-    navInactiveFg: Color(0xff777b85),
-    stagePending: Color(0xffb88b4e),
-    stageApplied: Color(0xff6a7b8e),
-    stageWritten: Color(0xff7b72ad),
-    stageInterview: Color(0xff4e74a8),
-    stageOffer: Color(0xff458e72),
-    stageOfferSoft: Color(0xe8eef6f2),
-    stageEnded: Color(0xff9aa0a8),
-    warning: Color(0xffb08040),
-    warningSoft: Color(0xe6f8f3e9),
-    danger: Color(0xffbe5b53),
-    dangerSoft: Color(0xe6f9efee),
-    success: Color(0xff458e72),
+    bg: Color(0xffffffff),
+    ambientTop: Color(0x00000000),
+    ambientBottom: Color(0x00000000),
+    cardTop: Color(0xffffffff),
+    cardBottom: Color(0xffffffff),
+    glassRimTop: Color(0xffffffff),
+    glassRimBottom: Color(0x00111827),
+    glassHighlight: Color(0x00ffffff),
+    elevated: Color(0xffffffff),
+    border: Color(0x14000000),
+    divider: Color(0x10000000),
+    shadow: Color(0x0a000000),
+    textPrimary: Color(0xff1d1d1f),
+    textSecondary: Color(0xff6e6e73),
+    textTertiary: Color(0xff8e8e93),
+    accent: Color(0xff1d1d1f),
+    accentSoft: Color(0xfff2f2f7),
+    accentInk: Color(0xff3a3a3c),
+    primaryBg: Color(0xff1d1d1f),
+    primaryFg: Color(0xffffffff),
+    pillSelectedBg: Color(0xffe8e8ed),
+    pillSelectedFg: Color(0xff1d1d1f),
+    pillBg: Color(0xffffffff),
+    pillBorder: Color(0x16000000),
+    pillFg: Color(0xff48484a),
+    track: Color(0xfff5f5f7),
+    navTop: Color(0xebffffff),
+    navBottom: Color(0xe0ffffff),
+    navBorder: Color(0x18000000),
+    navIndicatorTop: Color(0xfff2f2f7),
+    navIndicatorBottom: Color(0xfff2f2f7),
+    navIndicatorBorder: Color(0x00000000),
+    navActiveFg: Color(0xff1d1d1f),
+    navInactiveFg: Color(0xff6e6e73),
+    stagePending: Color(0xff8e8e93),
+    stageApplied: Color(0xff6e6e73),
+    stageWritten: Color(0xff636366),
+    stageInterview: Color(0xff48484a),
+    stageOffer: Color(0xff1d1d1f),
+    stageOfferSoft: Color(0xfff2f2f7),
+    stageEnded: Color(0xffaeaeb2),
+    warning: Color(0xff636366),
+    warningSoft: Color(0xfff2f2f7),
+    danger: Color(0xffc9343a),
+    dangerSoft: Color(0xfffff2f2),
+    success: Color(0xff48484a),
   );
 
-  // 瑞士印刷 · 温润纸感 (Soft Archival Paper)
+  // 暖白 · 珍珠灰 (Warm White)
   static const cream = AppPalette(
     mode: AppThemeMode.cream,
-    bg: Color(0xfff5f1ea),
-    ambientTop: Color(0x14a88f6c),
-    ambientBottom: Color(0x0f4d4338),
-    cardTop: Color(0xe8fffdf8),
-    cardBottom: Color(0xccf7f3ec),
-    glassRimTop: Color(0xf0fffefb),
-    glassRimBottom: Color(0x0a40382e),
-    glassHighlight: Color(0xd9fffefb),
-    elevated: Color(0xf8fffdf9),
-    border: Color(0x0b383028),
-    divider: Color(0x0d383028),
-    shadow: Color(0x0c383028),
-    textPrimary: Color(0xff332e27),
-    textSecondary: Color(0xff766f66),
-    textTertiary: Color(0xffa19a90),
-    accent: Color(0xff4a433a),
-    accentSoft: Color(0xffe7e1d6),
-    accentInk: Color(0xff2e2923),
-    primaryBg: Color(0xff453f37),
-    primaryFg: Color(0xfffdfbf7),
-    pillSelectedBg: Color(0xffe6e0d5),
-    pillSelectedFg: Color(0xff2e2923),
-    pillBg: Color(0xbafffdf8),
-    pillBorder: Color(0x12383028),
-    pillFg: Color(0xff635c53),
-    track: Color(0x10383028),
-    navTop: Color(0xa6fffdf8),
-    navBottom: Color(0x82ece6db),
-    navBorder: Color(0xd9fffdf9),
-    navIndicatorTop: Color(0xf7fffdf9),
-    navIndicatorBottom: Color(0xd4f4efe6),
-    navIndicatorBorder: Color(0xf2ffffff),
-    navActiveFg: Color(0xff2e2923),
-    navInactiveFg: Color(0xff7f786e),
-    stagePending: Color(0xffb28346),
-    stageApplied: Color(0xff6e7b88),
-    stageWritten: Color(0xff7b70a3),
-    stageInterview: Color(0xff5274a3),
-    stageOffer: Color(0xff4b876e),
-    stageOfferSoft: Color(0xe8eff5f0),
-    stageEnded: Color(0xff9c958b),
-    warning: Color(0xffa87a3d),
-    warningSoft: Color(0xe6f7f1e5),
-    danger: Color(0xffb85d54),
-    dangerSoft: Color(0xe6f8eeec),
-    success: Color(0xff4b876e),
+    bg: Color(0xfffaf9f6),
+    ambientTop: Color(0x00000000),
+    ambientBottom: Color(0x00000000),
+    cardTop: Color(0xfffffefc),
+    cardBottom: Color(0xfffffefc),
+    glassRimTop: Color(0xffffffff),
+    glassRimBottom: Color(0x00241f1a),
+    glassHighlight: Color(0x00ffffff),
+    elevated: Color(0xfffffefc),
+    border: Color(0x16241f1a),
+    divider: Color(0x10241f1a),
+    shadow: Color(0x0a241f1a),
+    textPrimary: Color(0xff242321),
+    textSecondary: Color(0xff706d67),
+    textTertiary: Color(0xff96928b),
+    accent: Color(0xff242321),
+    accentSoft: Color(0xfff2f0ec),
+    accentInk: Color(0xff44413c),
+    primaryBg: Color(0xff242321),
+    primaryFg: Color(0xfffffefc),
+    pillSelectedBg: Color(0xffeae8e3),
+    pillSelectedFg: Color(0xff242321),
+    pillBg: Color(0xfffffefc),
+    pillBorder: Color(0x18241f1a),
+    pillFg: Color(0xff5d5a55),
+    track: Color(0xfff1efeb),
+    navTop: Color(0xebfffefc),
+    navBottom: Color(0xe0faf9f6),
+    navBorder: Color(0x1a242321),
+    navIndicatorTop: Color(0xfff0eee9),
+    navIndicatorBottom: Color(0xfff0eee9),
+    navIndicatorBorder: Color(0x00000000),
+    navActiveFg: Color(0xff242321),
+    navInactiveFg: Color(0xff706d67),
+    stagePending: Color(0xff96928b),
+    stageApplied: Color(0xff706d67),
+    stageWritten: Color(0xff625f5a),
+    stageInterview: Color(0xff4d4b47),
+    stageOffer: Color(0xff242321),
+    stageOfferSoft: Color(0xfff2f0ec),
+    stageEnded: Color(0xffb0ada7),
+    warning: Color(0xff625f5a),
+    warningSoft: Color(0xfff2f0ec),
+    danger: Color(0xffc9343a),
+    dangerSoft: Color(0xfffff2f2),
+    success: Color(0xff4d4b47),
   );
 
   static AppPalette resolve(AppThemeMode mode) => switch (mode) {
@@ -252,33 +251,27 @@ class AppPalette extends ThemeExtension<AppPalette> {
 AppPalette paletteOf(BuildContext c) =>
     Theme.of(c).extension<AppPalette>() ?? AppPalette.light;
 
-// Soft mineral architectural palette for non-SVG company marks.
+// Cohesive mineral ink palette for non-SVG company marks.
 const companyPalette = [
-  0xff4a515c, // Soft Graphite
-  0xff5d6f82, // Mist Slate
-  0xff4e74a8, // Soft Steel Blue
-  0xff5e606b, // Cool Stone
-  0xff6c7885, // Fog Blue-Gray
-  0xff4b8779, // Soft Mineral Teal
-  0xff70737d, // Pewter
-  0xff966c58, // Muted Clay
-  0xff9c6371, // Dusty Rose-Plum
-  0xff6b699e, // Soft Slate Indigo
-  0xff787066, // Warm Taupe
-  0xff4f738a, // Muted Prussian
+  0xff3a3a3c,
+  0xff48484a,
+  0xff636366,
+  0xff6e6e73,
+  0xff8e8e93,
+  0xff525255,
 ];
 
 // Single custom status color palette (shared across settings & board cards).
 const statusPalette = [
-  0xffbe5b53, // 0 Muted Coral
-  0xffb88b4e, // 1 Sand Ochre
-  0xff9a8f5e, // 2 Soft Olive
-  0xff458e72, // 3 Sage Emerald
-  0xff4e74a8, // 4 Soft Steel Blue (default)
-  0xff6a7b8e, // 5 Mist Slate
-  0xff7b72ad, // 6 Dusty Indigo
-  0xff4a515c, // 7 Soft Graphite
-  0xff9aa0a8, // 8 Quiet Ash
+  0xff6e6e73,
+  0xff636366,
+  0xff8e8e93,
+  0xff48484a,
+  0xff3a3a3c,
+  0xff525255,
+  0xff747479,
+  0xff1d1d1f,
+  0xffaeaeb2,
 ];
 
 Color companyColorFor(String name, Map<String, dynamic> opts) {
@@ -314,7 +307,7 @@ Color statusColorFromIndex(AppPalette p, int? index, String stageName) {
   return Color(statusPalette[index.abs() % statusPalette.length]);
 }
 
-/// Subtle architectural gallery lighting behind translucent Liquid Glass surfaces.
+/// Quiet architectural ground with no decorative color glow.
 class Surface extends StatelessWidget {
   final Widget child;
   const Surface(this.child, {super.key});
@@ -323,134 +316,34 @@ class Surface extends StatelessWidget {
     final p = paletteOf(context);
     return Scaffold(
       backgroundColor: p.bg,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Ultra-restrained optical light pools so BackdropFilter refracts real depth.
-          Positioned(
-            top: -120,
-            right: -90,
-            child: IgnorePointer(
-              child: Container(
-                width: 340,
-                height: 340,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      p.ambientTop,
-                      p.ambientTop.withValues(alpha: 0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: child,
           ),
-          Positioned(
-            bottom: -110,
-            left: -80,
-            child: IgnorePointer(
-              child: Container(
-                width: 320,
-                height: 320,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      p.ambientBottom,
-                      p.ambientBottom.withValues(alpha: 0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          SafeArea(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 620),
-                child: child,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// Directional specular rim painter creating authentic curved Liquid Glass edges.
-class _GlassRimPainter extends CustomPainter {
-  final double radius;
-  final Color topColor;
-  final Color bottomColor;
-  final double strokeWidth;
-
-  const _GlassRimPainter({
-    required this.radius,
-    required this.topColor,
-    required this.bottomColor,
-    this.strokeWidth = 1.0,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
-    final rect = Offset.zero & size;
-    final rrect = RRect.fromRectAndRadius(
-      rect.deflate(strokeWidth / 2),
-      Radius.circular((radius - strokeWidth / 2).clamp(0, radius)),
-    );
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          topColor,
-          topColor.withValues(alpha: topColor.a * 0.25),
-          bottomColor,
-        ],
-        stops: const [0.0, 0.42, 1.0],
-      ).createShader(rect);
-    canvas.drawRRect(rrect, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _GlassRimPainter old) =>
-      old.radius != radius ||
-      old.topColor != topColor ||
-      old.bottomColor != bottomColor ||
-      old.strokeWidth != strokeWidth;
-}
-
 BoxDecoration glassDecoration(
   BuildContext context, {
-  double radius = 22,
+  double radius = 16,
   Color? color,
   bool blur = false,
 }) {
   final p = paletteOf(context);
   return BoxDecoration(
     borderRadius: BorderRadius.circular(radius),
-    color: color,
-    gradient: color != null
-        ? null
-        : LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: blur
-                ? [
-                    p.cardTop.withValues(alpha: 0.72),
-                    p.cardBottom.withValues(alpha: 0.56),
-                  ]
-                : [p.cardTop, p.cardBottom],
-          ),
+    color: color ?? (blur ? p.cardTop.withValues(alpha: 0.86) : p.elevated),
     border: Border.all(
-      color: p.border,
-      width: 0.7,
+      color: color != null && color == p.primaryBg
+          ? Colors.transparent
+          : p.border,
+      width: 1.0,
     ),
   );
 }
@@ -463,16 +356,15 @@ class Glass extends StatelessWidget {
   const Glass(
     this.child, {
     super.key,
-    this.radius = 22,
+    this.radius = 16,
     this.blur = false,
     this.color,
   });
   @override
   Widget build(BuildContext context) {
     final p = paletteOf(context);
-    final isSolidColor = color != null && color == p.primaryBg;
     final box = AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
+      duration: const Duration(milliseconds: 200),
       curve: Curves.easeOutCubic,
       decoration: glassDecoration(
         context,
@@ -482,30 +374,19 @@ class Glass extends StatelessWidget {
       ),
       child: Material(type: MaterialType.transparency, child: child),
     );
-    final content = isSolidColor
-        ? box
-        : CustomPaint(
-            foregroundPainter: _GlassRimPainter(
-              radius: radius,
-              topColor: p.glassRimTop,
-              bottomColor: p.glassRimBottom,
-              strokeWidth: 1.1,
-            ),
-            child: box,
-          );
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
         boxShadow: [
           BoxShadow(
             color: p.shadow,
-            blurRadius: 26,
-            offset: const Offset(0, 10),
-            spreadRadius: -8,
+            blurRadius: 7,
+            offset: const Offset(0, 2),
+            spreadRadius: -3,
           ),
           BoxShadow(
-            color: p.shadow.withValues(alpha: p.shadow.a * 0.45),
-            blurRadius: 4,
+            color: p.shadow.withValues(alpha: p.shadow.a * 0.65),
+            blurRadius: 2,
             offset: const Offset(0, 1),
           ),
         ],
@@ -514,10 +395,10 @@ class Glass extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         child: blur
             ? BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                child: content,
+                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: box,
               )
-            : content,
+            : box,
       ),
     );
   }
@@ -553,9 +434,7 @@ class Logo extends ConsumerWidget {
         borderRadius: BorderRadius.circular(radius),
         color: key != null ? Colors.white : avatarColor,
         border: Border.all(
-          color: key != null
-              ? p.border
-              : Colors.white.withValues(alpha: 0.26),
+          color: key != null ? p.border : Colors.white.withValues(alpha: 0.26),
           width: 0.75,
         ),
         boxShadow: [
@@ -601,10 +480,7 @@ class StatusBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: color.withValues(alpha: 0.16),
-          width: 0.65,
-        ),
+        border: Border.all(color: color.withValues(alpha: 0.16), width: 0.65),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -699,31 +575,22 @@ Widget section(
 }) => Builder(
   builder: (context) {
     final p = paletteOf(context);
-    final resolvedDot = dotColor ?? stageColorOf(p, title);
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(10),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(4, 22, 6, 9),
+        padding: const EdgeInsets.fromLTRB(4, 24, 4, 8),
         child: Row(
           children: [
-            Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(
-                color: resolvedDot,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 9),
             Expanded(
               child: Text(
                 title,
                 style: TextStyle(
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.1,
-                  color: p.textPrimary,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.2,
+                  color: p.textSecondary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ),
@@ -731,12 +598,12 @@ Widget section(
             if (onTap != null)
               AnimatedRotation(
                 turns: open ? 0 : 0.5,
-                duration: const Duration(milliseconds: 220),
+                duration: const Duration(milliseconds: 200),
                 curve: Curves.easeOutCubic,
                 child: Icon(
                   Icons.keyboard_arrow_up_rounded,
-                  color: p.textSecondary,
-                  size: 21,
+                  color: p.textTertiary,
+                  size: 19,
                 ),
               ),
           ],
@@ -750,7 +617,7 @@ Widget heading(String title, {String? subtitle, Widget? action}) => Builder(
   builder: (context) {
     final p = paletteOf(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 16, 2, 16),
+      padding: const EdgeInsets.fromLTRB(4, 18, 2, 16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -761,11 +628,11 @@ Widget heading(String title, {String? subtitle, Widget? action}) => Builder(
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 30,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.9,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.7,
                     color: p.textPrimary,
-                    height: 1.12,
+                    height: 1.14,
                   ),
                 ),
                 if (subtitle != null)
@@ -777,7 +644,6 @@ Widget heading(String title, {String? subtitle, Widget? action}) => Builder(
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13.5,
-                        letterSpacing: 0.1,
                         color: p.textSecondary,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
@@ -808,35 +674,24 @@ Widget pill(
     final p = paletteOf(context);
     final bg = selected ? p.pillSelectedBg : p.pillBg;
     final fg = selected ? p.pillSelectedFg : p.pillFg;
-    final border = selected
-        ? p.textPrimary.withValues(alpha: 0.14)
-        : p.pillBorder;
+    final border = selected ? Colors.transparent : p.pillBorder;
     return PressScale(
-      scale: 0.95,
+      scale: 0.96,
       haptic: true,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: const Duration(milliseconds: 160),
         curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(40),
+          borderRadius: BorderRadius.circular(10),
           color: bg,
-          border: Border.all(color: border, width: selected ? 0.85 : 0.7),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: p.shadow.withValues(alpha: 0.06),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                    spreadRadius: -2,
-                  ),
-                ]
-              : [
-                  BoxShadow(
-                    color: p.glassHighlight.withValues(alpha: 0.40),
-                    blurRadius: 0,
-                    offset: const Offset(0, -0.5),
-                  ),
-                ],
+          border: Border.all(color: border, width: 1.0),
+          boxShadow: [
+            BoxShadow(
+              color: p.shadow.withValues(alpha: selected ? 0.10 : 0.04),
+              blurRadius: selected ? 6 : 2,
+              offset: const Offset(0, 1),
+            ),
+          ],
         ),
         child: Material(
           type: MaterialType.transparency,
@@ -844,18 +699,20 @@ Widget pill(
             onPressed: tap,
             style: TextButton.styleFrom(
               foregroundColor: fg,
-              minimumSize: const Size(48, 35),
-              padding: const EdgeInsets.symmetric(horizontal: 13.5),
+              minimumSize: const Size(44, 34),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              shape: const StadiumBorder(),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (dotColor != null) ...[
+                if (dotColor != null && !selected) ...[
                   Container(
-                    width: 5.5,
-                    height: 5.5,
+                    width: 5,
+                    height: 5,
                     decoration: BoxDecoration(
                       color: dotColor,
                       shape: BoxShape.circle,
@@ -869,16 +726,15 @@ Widget pill(
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 13,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                      letterSpacing: 0.15,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
                 if (icon != null) ...[
-                  const SizedBox(width: 2),
-                  Icon(icon, size: 15.5),
+                  const SizedBox(width: 3),
+                  Icon(icon, size: 15),
                 ],
               ],
             ),
@@ -1132,83 +988,118 @@ Future<AppThemeMode?> pickThemeMode(
   builder: (ctx) {
     final p = paletteOf(ctx);
     const options = [
-      (
-        AppThemeMode.light,
-        Color(0xfff4f4f2),
-        Color(0xff2c2f36),
-        Icons.light_mode_outlined,
-        '柔雾玻璃',
-      ),
-      (
-        AppThemeMode.cream,
-        Color(0xfff5f1ea),
-        Color(0xff332e27),
-        Icons.wb_sunny_outlined,
-        '温润纸感',
-      ),
+      (AppThemeMode.light, AppPalette.light, '纯白 · 石墨灰'),
+      (AppThemeMode.cream, AppPalette.cream, '暖白 · 珍珠灰'),
     ];
-    Widget card((AppThemeMode, Color, Color, IconData, String) item) {
-      final (mode, swatchBg, swatchFg, icon, desc) = item;
+    Widget card((AppThemeMode, AppPalette, String) item) {
+      final (mode, preview, desc) = item;
       final selected = current == mode;
       return Expanded(
         child: PressScale(
-          scale: 0.96,
+          scale: 0.97,
           haptic: true,
           child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(14),
             onTap: () => Navigator.pop(ctx, mode),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: swatchBg,
-                borderRadius: BorderRadius.circular(18),
+                color: preview.bg,
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: selected ? p.textPrimary : p.border,
-                  width: selected ? 1.8 : 0.8,
+                  color: selected ? p.textPrimary : preview.border,
+                  width: selected ? 1.8 : 1.0,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: p.shadow,
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                    spreadRadius: -2,
-                  ),
-                ],
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    selected ? Icons.check_circle_rounded : icon,
-                    color: swatchFg.withValues(alpha: selected ? 1.0 : 0.72),
-                    size: 21,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
+                  // Miniature live UI preview showing the real surface difference
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: preview.elevated,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: preview.border, width: 1),
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          mode.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: swatchFg,
-                          ),
+                        Row(
+                          children: [
+                            Container(
+                              width: 14,
+                              height: 14,
+                              decoration: BoxDecoration(
+                                color: preview.accent,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Container(
+                                height: 5,
+                                decoration: BoxDecoration(
+                                  color: preview.textPrimary.withValues(
+                                    alpha: 0.75,
+                                  ),
+                                  borderRadius: BorderRadius.circular(3),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        Text(
-                          desc,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: swatchFg.withValues(alpha: 0.56),
+                        const SizedBox(height: 6),
+                        Container(
+                          height: 4,
+                          width: 48,
+                          decoration: BoxDecoration(
+                            color: preview.textSecondary.withValues(
+                              alpha: 0.35,
+                            ),
+                            borderRadius: BorderRadius.circular(2),
                           ),
                         ),
                       ],
                     ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              mode.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: preview.textPrimary,
+                              ),
+                            ),
+                            Text(
+                              desc,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: preview.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (selected)
+                        Icon(
+                          Icons.check_circle_rounded,
+                          color: preview.textPrimary,
+                          size: 18,
+                        ),
+                    ],
                   ),
                 ],
               ),
@@ -1379,10 +1270,7 @@ void notice(
     SnackBar(
       content: Text(msg),
       action: actionLabel != null && onAction != null
-          ? SnackBarAction(
-              label: actionLabel,
-              onPressed: onAction,
-            )
+          ? SnackBarAction(label: actionLabel, onPressed: onAction)
           : null,
     ),
   );
@@ -1392,19 +1280,16 @@ Widget setting(IconData icon, String label, String value, VoidCallback? tap) =>
       builder: (context) {
         final p = paletteOf(context);
         return ListTile(
-          leading: Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: p.track,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Icon(icon, color: p.textPrimary, size: 17.5),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 2,
           ),
+          leading: Icon(icon, color: p.textSecondary, size: 20),
+          minLeadingWidth: 24,
           title: Text(
             label,
             style: TextStyle(
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               fontSize: 15,
               color: p.textPrimary,
             ),
@@ -1421,17 +1306,17 @@ Widget setting(IconData icon, String label, String value, VoidCallback? tap) =>
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: p.textSecondary,
-                      fontSize: 13,
+                      fontSize: 13.5,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
               if (tap != null)
                 Padding(
-                  padding: const EdgeInsets.only(left: 2),
+                  padding: const EdgeInsets.only(left: 4),
                   child: Icon(
                     Icons.chevron_right_rounded,
-                    size: 19,
+                    size: 18,
                     color: p.textTertiary,
                   ),
                 ),
@@ -1452,9 +1337,13 @@ Widget findBox(String hint, ValueChanged<String> onChanged) => Builder(
     final p = paletteOf(context);
     return Glass(
       TextField(
-        style: TextStyle(color: p.textPrimary),
+        style: TextStyle(color: p.textPrimary, fontSize: 15),
         decoration: InputDecoration(
-          prefixIcon: Icon(Icons.search_rounded, color: p.textSecondary),
+          prefixIcon: Icon(
+            Icons.search_rounded,
+            color: p.textSecondary,
+            size: 20,
+          ),
           hintText: hint,
           hintStyle: TextStyle(color: p.textTertiary),
           border: InputBorder.none,
@@ -1462,8 +1351,7 @@ Widget findBox(String hint, ValueChanged<String> onChanged) => Builder(
         ),
         onChanged: onChanged,
       ),
-      radius: 40,
-      blur: true,
+      radius: 14,
     );
   },
 );
@@ -1474,18 +1362,20 @@ Widget primary(String text, VoidCallback? onTap) => Builder(
     return Padding(
       padding: const EdgeInsets.only(top: 22),
       child: PressScale(
-        scale: 0.97,
+        scale: 0.98,
         haptic: onTap != null,
         child: FilledButton(
           onPressed: onTap,
           style: FilledButton.styleFrom(
             backgroundColor: onTap == null ? p.track : p.primaryBg,
             foregroundColor: onTap == null ? p.textTertiary : p.primaryFg,
-            minimumSize: const Size.fromHeight(52),
-            shape: const StadiumBorder(),
+            minimumSize: const Size.fromHeight(50),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
             textStyle: const TextStyle(
               fontSize: 15.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               letterSpacing: 0.1,
             ),
           ),
@@ -1499,58 +1389,40 @@ Widget primary(String text, VoidCallback? onTap) => Builder(
 Widget heroArt(IconData icon) => Builder(
   builder: (context) {
     final p = paletteOf(context);
-    final layers = p.mode == AppThemeMode.cream
-        ? [
-            const Color(0xe6fffdf9),
-            const Color(0xccf7f3eb),
-            const Color(0x99efe9de),
-          ]
-        : [
-            const Color(0xe6ffffff),
-            const Color(0xccf3f3f4),
-            const Color(0x99e7e8eb),
-          ];
-    return SizedBox(
-      height: 170,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 28),
       child: Center(
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            for (final i in [2, 1, 0])
-              Transform.translate(
-                offset: Offset(i * 20 - 20, 14 - i * 15),
-                child: Transform.rotate(
-                  angle: -0.14 + i * 0.04,
-                  child:
-                      Glass(
-                            SizedBox(
-                              width: 118,
-                              height: 90,
-                              child: i == 0
-                                  ? Icon(icon, color: p.textPrimary, size: 42)
-                                  : null,
-                            ),
-                            color: layers[i],
-                            radius: 24,
-                            blur: i == 0,
-                          )
-                          .animate(delay: ((2 - i) * 90).ms)
-                          .fadeIn(duration: 340.ms, curve: Curves.easeOutCubic)
-                          .scale(
-                            begin: const Offset(0.84, 0.84),
-                            end: const Offset(1, 1),
-                            duration: 420.ms,
-                            curve: Curves.easeOutBack,
-                          )
-                          .slideY(
-                            begin: 0.16,
-                            end: 0,
-                            duration: 380.ms,
-                            curve: Curves.easeOutCubic,
-                          ),
-                ),
+        child: Container(
+          width: 72,
+          height: 72,
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: p.elevated,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: p.border, width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: p.shadow,
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+                spreadRadius: -3,
               ),
-          ],
+              BoxShadow(
+                color: p.shadow.withValues(alpha: p.shadow.a * 0.65),
+                blurRadius: 2,
+                offset: const Offset(0, 1),
+              ),
+            ],
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              color: p.bg,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: p.divider, width: 1),
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, color: p.textPrimary, size: 28),
+          ),
         ),
       ),
     );

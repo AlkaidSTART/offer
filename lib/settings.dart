@@ -481,19 +481,13 @@ class _StatusEditorState extends ConsumerState<StatusEditor> {
       gap,
       group([
         SwitchListTile.adaptive(
-          secondary: Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: p.track,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Icon(Icons.pause_circle_outline, color: p.textPrimary, size: 17.5),
-          ),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+          secondary: Icon(Icons.pause_circle_outline, color: p.textSecondary, size: 20),
           title: Text(
             '停用状态',
             style: TextStyle(
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
+              fontSize: 15,
               color: p.textPrimary,
             ),
           ),

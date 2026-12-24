@@ -75,19 +75,12 @@ class _PrefsState extends ConsumerState<PreferencesPage> {
               },
             ),
           SwitchListTile.adaptive(
-            secondary: Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: p.track,
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: Icon(Icons.money_off_csred_outlined, color: p.textPrimary, size: 17.5),
-            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+            secondary: Icon(Icons.money_off_csred_outlined, color: p.textSecondary, size: 20),
             title: Text(
               '保留薪资未知岗位',
               style: TextStyle(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 fontSize: 15,
                 color: p.textPrimary,
               ),

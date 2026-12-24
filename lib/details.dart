@@ -74,82 +74,91 @@ class _TimelineState extends ConsumerState<Timeline> {
       if (latestScheduled != null) ...[
         gap,
         Glass(
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          IntrinsicHeight(
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: p.stageInterview,
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  child: const Icon(
-                    Icons.event_outlined,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
+                Container(width: 3.5, color: p.stageInterview),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        a.status,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                          color: p.textPrimary,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.event_outlined,
+                          color: p.stageInterview,
+                          size: 20,
                         ),
-                      ),
-                      Text(
-                        '${formatRelativeTime(latestScheduled)} · 改期请手动更新系统日历',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: p.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 6),
-                pill(
-                  '加日历',
-                  () async {
-                    if (kIsWeb) {
-                      notice(context, '请在 Android 或 iOS 客户端添加日程');
-                      return;
-                    }
-                    try {
-                      await Add2Calendar.addEvent2Cal(
-                        Event(
-                          title: '${a.company} ${a.role} ${a.status}',
-                          startDate: latestScheduled,
-                          endDate: latestScheduled.add(
-                            const Duration(hours: 1),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                a.status,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 15,
+                                  color: p.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${formatRelativeTime(latestScheduled)} · 改期请手动更新系统日历',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: p.textSecondary,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      );
-                      Haptics.success();
-                    } catch (_) {
-                      Haptics.error();
-                      if (context.mounted) {
-                        notice(context, '无法打开系统日历，面试记录已保留');
-                      }
-                    }
-                  },
-                  selected: true,
+                        const SizedBox(width: 8),
+                        pill(
+                          '加日历',
+                          () async {
+                            if (kIsWeb) {
+                              notice(context, '请在 Android 或 iOS 客户端添加日程');
+                              return;
+                            }
+                            try {
+                              await Add2Calendar.addEvent2Cal(
+                                Event(
+                                  title: '${a.company} ${a.role} ${a.status}',
+                                  startDate: latestScheduled,
+                                  endDate: latestScheduled.add(
+                                    const Duration(hours: 1),
+                                  ),
+                                ),
+                              );
+                              Haptics.success();
+                            } catch (_) {
+                              Haptics.error();
+                              if (context.mounted) {
+                                notice(context, '无法打开系统日历，面试记录已保留');
+                              }
+                            }
+                          },
+                          selected: true,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
-          blur: true,
         ),
       ],
       section(
@@ -1072,63 +1081,44 @@ class _StatsState extends ConsumerState<Stats> {
       }
     }
 
-    Widget kpiTile(IconData icon, String value, String label, Color color) =>
-        Expanded(
-          child: Glass(
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              child: Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    child: Icon(icon, color: color, size: 20),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          value,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 21,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.4,
-                            color: p.textPrimary,
-                            height: 1.1,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                        Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: p.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+    final offerCount = count('Offer');
+    final interviewCount = count('面试中');
+
+    Widget subMetric(String label, String value, {Color? valueColor}) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.4,
+              color: valueColor ?? p.textPrimary,
+              height: 1.15,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
-            radius: 18,
           ),
-        );
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              color: p.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
 
     final funnelStages = [
-      ('已投递', p.stageApplied),
+      ('已投递', p.textPrimary.withValues(alpha: 0.72)),
       ('笔试', p.stageWritten),
-      ('面试中', p.stageInterview),
+      ('面试中', p.accent),
       ('终面', p.accentInk),
       ('Offer', p.stageOffer),
     ];
@@ -1136,20 +1126,89 @@ class _StatsState extends ConsumerState<Stats> {
     return PageBody(
       '求职统计',
       [
-        Row(
-          spacing: 10,
-          children: [
-            kpiTile(Icons.business_rounded, '$companyCount', '已投公司', p.stageApplied).popIn(index: 0),
-            kpiTile(Icons.work_outline_rounded, '$roleCount', '已投岗位', p.stageWritten).popIn(index: 1),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          spacing: 10,
-          children: [
-            kpiTile(Icons.layers_outlined, '${applied.length}', '累计投递', p.stageInterview).popIn(index: 2),
-            kpiTile(Icons.workspace_premium_outlined, '${count('Offer')}', '获得 Offer', p.stageOffer).popIn(index: 3),
-          ],
+        Glass(
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '累计投递',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                              color: p.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${applied.length}',
+                            style: TextStyle(
+                              fontSize: 36,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -1.2,
+                              color: p.textPrimary,
+                              height: 1.05,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          '获得 Offer',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            color: p.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '$offerCount',
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.8,
+                            color: offerCount > 0 ? p.stageOffer : p.textTertiary,
+                            height: 1.05,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Divider(height: 1, thickness: 0.8, color: p.divider),
+                ),
+                Row(
+                  children: [
+                    subMetric('已投公司', '$companyCount'),
+                    subMetric('已投岗位', '$roleCount'),
+                    subMetric(
+                      '面试转化',
+                      applied.isEmpty
+                          ? '—'
+                          : '${(100 * interviewCount / applied.length).round()}%',
+                      valueColor: interviewCount > 0 ? p.accent : null,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
         if (applied.isEmpty) ...[
           heroArt(Icons.bar_chart_rounded),
@@ -1181,17 +1240,17 @@ class _StatsState extends ConsumerState<Stats> {
                   final ratio = applied.isEmpty ? 0.0 : c / applied.length;
                   return Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
+                      horizontal: 16,
                       vertical: 12,
                     ),
                     child: Row(
                       children: [
                         SizedBox(
-                          width: 54,
+                          width: 52,
                           child: Text(
                             s,
                             style: TextStyle(
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               fontSize: 13.5,
                               color: p.textPrimary,
                             ),
@@ -1200,27 +1259,28 @@ class _StatsState extends ConsumerState<Stats> {
                         Expanded(
                           child: TweenAnimationBuilder<double>(
                             tween: Tween<double>(begin: 0, end: ratio),
-                            duration: const Duration(milliseconds: 620),
+                            duration: const Duration(milliseconds: 520),
                             curve: Curves.easeOutCubic,
                             builder: (context, value, _) => LinearProgressIndicator(
                               value: value,
-                              minHeight: 11,
-                              borderRadius: BorderRadius.circular(10),
+                              minHeight: 8,
+                              borderRadius: BorderRadius.circular(4),
                               color: color,
                               backgroundColor: p.track,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 12),
                         SizedBox(
-                          width: 58,
+                          width: 62,
                           child: Text(
                             '$c · ${(ratio * 100).round()}%',
                             textAlign: TextAlign.end,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 12.5,
                               fontWeight: FontWeight.w600,
                               color: p.textSecondary,
+                              fontFeatures: const [FontFeature.tabularFigures()],
                             ),
                           ),
                         ),
