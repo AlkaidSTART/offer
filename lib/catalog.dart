@@ -14,6 +14,7 @@ const defaultCatalogMirrors = [
 
 const _catalogCacheKey = 'catalog.cache.v1';
 const _supportedSchemaVersion = 1;
+const _maxJobAgeDays = 30;
 
 class CatalogJob {
   final String id;
@@ -343,13 +344,28 @@ class CatalogNotifier extends Notifier<CatalogState> {
     return cleaned;
   }
 
+  static bool _isRecent(String updatedAt, [DateTime? now]) {
+    if (updatedAt.isEmpty) return false;
+    final parsed = DateTime.tryParse(updatedAt);
+    if (parsed == null) return false;
+    final current = (now ?? DateTime.now()).toUtc();
+    final cutoff = DateTime.utc(
+      current.year,
+      current.month,
+      current.day,
+    ).subtract(const Duration(days: _maxJobAgeDays));
+    return !parsed.toUtc().isBefore(cutoff);
+  }
+
   static List<CatalogJob> _parseJobs(dynamic raw) {
     if (raw is! List) return const [];
     final result = <CatalogJob>[];
     for (final entry in raw) {
       if (entry is Map) {
         final item = CatalogJob.fromJson(Map<String, dynamic>.from(entry));
-        if (item.company.isNotEmpty && item.role.isNotEmpty) {
+        if (item.company.isNotEmpty &&
+            item.role.isNotEmpty &&
+            _isRecent(item.updatedAt)) {
           result.add(item);
         }
       }

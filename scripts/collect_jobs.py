@@ -776,9 +776,25 @@ def load_prev_shard(prev_dir: Path | None, source_id: str) -> list[dict[str, Any
         return []
 
 
-def collect_all(out_dir: Path, prev_dir: Path | None, limit_per_source: int) -> int:
+def filter_recent_jobs(items: list[dict[str, Any]], cutoff_date: str) -> list[dict[str, Any]]:
+    """Keep only jobs published/updated on or after cutoff_date (YYYY-MM-DD)."""
+    if not cutoff_date:
+        return items
+    kept: list[dict[str, Any]] = []
+    for item in items:
+        updated = str(item.get("updatedAt") or "").strip()
+        if not updated:
+            continue
+        if updated >= cutoff_date:
+            kept.append(item)
+    return kept
+
+
+def collect_all(out_dir: Path, prev_dir: Path | None, limit_per_source: int, days: int = 30) -> int:
+    now_utc = dt.datetime.now(dt.timezone.utc)
     generated_at = utc_now_iso()
-    version = dt.datetime.now(dt.timezone.utc).strftime("%Y.%m.%d.%H%M")
+    version = now_utc.strftime("%Y.%m.%d.%H%M")
+    cutoff_date = (now_utc - dt.timedelta(days=max(1, days))).strftime("%Y-%m-%d")
     all_jobs: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
     source_meta: list[dict[str, Any]] = []
@@ -789,15 +805,18 @@ def collect_all(out_dir: Path, prev_dir: Path | None, limit_per_source: int) -> 
         error_msg = ""
         items: list[dict[str, Any]] = []
         try:
-            items = fetcher(limit=limit_per_source)
-            if not items:
+            raw_items = fetcher(limit=limit_per_source)
+            items = filter_recent_jobs(raw_items, cutoff_date)
+            if not raw_items:
                 raise RuntimeError("Empty job list returned")
             ok_sources += 1
-            print(f"[OK] {source_id} ({display_name}): {len(items)} jobs")
+            print(
+                f"[OK] {source_id} ({display_name}): {len(items)}/{len(raw_items)} jobs within {days}d (>= {cutoff_date})"
+            )
         except Exception as exc:  # noqa: BLE001
             status = "fallback"
             error_msg = str(exc)
-            items = load_prev_shard(prev_dir, source_id)
+            items = filter_recent_jobs(load_prev_shard(prev_dir, source_id), cutoff_date)
             if not items:
                 status = "failed"
             print(f"[WARN] {source_id} ({display_name}) failed: {exc}; fallback={len(items)}", file=sys.stderr)
@@ -843,6 +862,8 @@ def collect_all(out_dir: Path, prev_dir: Path | None, limit_per_source: int) -> 
         "schemaVersion": SCHEMA_VERSION,
         "version": version,
         "generatedAt": generated_at,
+        "maxAgeDays": days,
+        "cutoffDate": cutoff_date,
         "totalJobs": len(all_jobs),
         "jobsFile": "jobs.json",
         "jobsBytes": jobs_bytes,
@@ -853,7 +874,7 @@ def collect_all(out_dir: Path, prev_dir: Path | None, limit_per_source: int) -> 
         "sources": source_meta,
     }
     write_json(out_dir / "manifest.json", manifest)
-    print(f"[DONE] Total {len(all_jobs)} jobs from {ok_sources}/{len(SOURCES)} live sources -> {out_dir}")
+    print(f"[DONE] Total {len(all_jobs)} jobs (>= {cutoff_date}) from {ok_sources}/{len(SOURCES)} live sources -> {out_dir}")
     return 0 if all_jobs else 1
 
 
@@ -862,8 +883,9 @@ def main() -> int:
     parser.add_argument("--out-dir", type=Path, default=Path("dist/data"), help="Output directory")
     parser.add_argument("--prev-dir", type=Path, default=None, help="Previous snapshot directory for fallback")
     parser.add_argument("--limit", type=int, default=60, help="Max jobs per source")
+    parser.add_argument("--days", type=int, default=30, help="Only keep jobs published/updated within recent N days")
     args = parser.parse_args()
-    return collect_all(args.out_dir, args.prev_dir, args.limit)
+    return collect_all(args.out_dir, args.prev_dir, args.limit, args.days)
 
 
 if __name__ == "__main__":

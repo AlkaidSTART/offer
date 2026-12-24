@@ -2,14 +2,19 @@ name: Collect Daily Jobs Data
 
 on:
   schedule:
-    # 08:15 Asia/Shanghai (00:15 UTC) daily
-    - cron: '15 0 * * *'
+    # 12:00 and 24:00 (00:00) Asia/Shanghai -> 04:00 and 16:00 UTC
+    - cron: '0 4,16 * * *'
   workflow_dispatch:
     inputs:
       limit:
         description: 'Max jobs per source'
         required: false
         default: '60'
+        type: string
+      days:
+        description: 'Only keep jobs published/updated within recent N days'
+        required: false
+        default: '30'
         type: string
 
 concurrency:
@@ -47,11 +52,13 @@ jobs:
       - name: Run job collector
         env:
           LIMIT: ${{ inputs.limit || '60' }}
+          DAYS: ${{ inputs.days || '30' }}
         run: |
           python3 scripts/collect_jobs.py \
             --out-dir dist/data \
             --prev-dir prev-data \
-            --limit "$LIMIT"
+            --limit "$LIMIT" \
+            --days "$DAYS"
 
       - name: Upload collected data artifact
         uses: actions/upload-artifact@v4
