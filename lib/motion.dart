@@ -492,11 +492,13 @@ class LiquidTabItem {
   final String label;
   final IconData icon;
   final IconData activeIcon;
+  final bool badge;
 
   const LiquidTabItem({
     required this.label,
     required this.icon,
     required this.activeIcon,
+    this.badge = false,
   });
 }
 
@@ -951,11 +953,33 @@ class _LiquidTabSlot extends StatelessWidget {
                         child: child,
                       ),
                     ),
-                    child: Icon(
-                      isActive ? item.activeIcon : item.icon,
-                      key: ValueKey(isActive),
-                      size: 20,
-                      color: fg,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Icon(
+                          isActive ? item.activeIcon : item.icon,
+                          key: ValueKey(isActive),
+                          size: 20,
+                          color: fg,
+                        ),
+                        if (item.badge)
+                          Positioned(
+                            right: -3,
+                            top: -2,
+                            child: Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: paletteOf(context).danger,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: paletteOf(context).elevated,
+                                  width: 1.2,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),

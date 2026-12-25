@@ -5,6 +5,7 @@ import '../countdown.dart';
 import '../glass.dart';
 import '../model.dart';
 import '../motion.dart';
+import '../update_widgets.dart';
 import 'record_card.dart';
 
 class OverviewTab extends ConsumerWidget {
@@ -95,6 +96,7 @@ class OverviewTab extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
       children: [
         heading('概览', action: batchButton),
+        const UpdateBanner(),
         Padding(
           padding: const EdgeInsets.only(top: 4, bottom: 8),
           child: Row(

@@ -8,6 +8,8 @@ import '../motion.dart';
 import '../notification_sheet.dart';
 import '../notifications.dart';
 import '../router.dart';
+import '../update.dart';
+import '../update_widgets.dart';
 import 'record_card.dart';
 
 class ManagementTab extends ConsumerWidget {
@@ -93,6 +95,7 @@ class ManagementTab extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 118),
       children: [
         heading('我的', subtitle: '求职配置与数据管理', action: batchButton),
+        const UpdateBanner(compact: true),
         Glass(
           IntrinsicHeight(
             child: Row(
@@ -299,12 +302,13 @@ class ManagementTab extends ConsumerWidget {
             },
           ),
           setting(Icons.waving_hand_outlined, '使用引导', '', onShowWelcome),
+          const UpdateSettingsTile(),
         ]),
         Padding(
           padding: const EdgeInsets.only(top: 20, bottom: 8),
           child: Center(
             child: Text(
-              '本地存储 · 无需注册 · 无广告',
+              'OfferBird ${ref.watch(appUpdateProvider.select((u) => u.currentDisplayVersion))} · 本地存储 · 无需注册 · 无广告',
               style: TextStyle(
                 fontSize: 12,
                 color: p.textTertiary,

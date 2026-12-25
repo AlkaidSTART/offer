@@ -15,6 +15,8 @@ import '../model.dart';
 import '../motion.dart';
 import '../router.dart';
 import '../settings.dart';
+import '../update.dart';
+import '../update_widgets.dart';
 import 'applications_tab.dart';
 import 'discovery_tab.dart';
 import 'management_tab.dart';
@@ -47,6 +49,8 @@ class _HomeState extends ConsumerState<Home> {
   );
   Timer? confettiTimer;
   String? celebrationText;
+  Timer? _updatePromptTimer;
+  bool _showFloatingUpdate = false;
 
   List<String> get groups => groupNames(ref.read(settings));
   List<String> get active =>
@@ -121,6 +125,7 @@ class _HomeState extends ConsumerState<Home> {
   @override
   void dispose() {
     confettiTimer?.cancel();
+    _updatePromptTimer?.cancel();
     dragging.dispose();
     confetti.dispose();
     for (final s in searches) {
@@ -395,7 +400,24 @@ class _HomeState extends ConsumerState<Home> {
     ],
   );
 
-  Widget _buildBottomBar(AppPalette p) => ValueListenableBuilder<bool>(
+  void _triggerFloatingUpdatePrompt() {
+    _updatePromptTimer?.cancel();
+    setState(() => _showFloatingUpdate = true);
+    ref.read(appUpdateProvider.notifier).markFloatingPromptShown();
+    _updatePromptTimer = Timer(const Duration(seconds: 6), () {
+      if (!mounted) return;
+      setState(() => _showFloatingUpdate = false);
+    });
+  }
+
+  void _dismissFloatingUpdatePrompt() {
+    _updatePromptTimer?.cancel();
+    if (_showFloatingUpdate) {
+      setState(() => _showFloatingUpdate = false);
+    }
+  }
+
+  Widget _buildBottomBar(AppPalette p, {required bool hasUpdate}) => ValueListenableBuilder<bool>(
     valueListenable: dragging,
     builder: (context, isDragging, _) => AnimatedSwitcher(
       duration: const Duration(milliseconds: 240),
@@ -472,18 +494,18 @@ class _HomeState extends ConsumerState<Home> {
               accent: p.accentSoft,
               ink: p.accentInk,
               activeTint: p.accent,
-              items: const [
-                LiquidTabItem(
+              items: [
+                const LiquidTabItem(
                   label: '概览',
                   icon: Icons.layers_outlined,
                   activeIcon: Icons.layers_rounded,
                 ),
-                LiquidTabItem(
+                const LiquidTabItem(
                   label: '申请',
                   icon: Icons.description_outlined,
                   activeIcon: Icons.description_rounded,
                 ),
-                LiquidTabItem(
+                const LiquidTabItem(
                   label: '发现',
                   icon: Icons.explore_outlined,
                   activeIcon: Icons.explore_rounded,
@@ -492,6 +514,7 @@ class _HomeState extends ConsumerState<Home> {
                   label: '我的',
                   icon: Icons.person_outline_rounded,
                   activeIcon: Icons.person_rounded,
+                  badge: hasUpdate,
                 ),
               ],
             ),
@@ -513,6 +536,15 @@ class _HomeState extends ConsumerState<Home> {
       settings.select((s) => s['haptics'] != false),
       (_, enabled) => Haptics.enabled = enabled,
     );
+    ref.listen<bool>(
+      appUpdateProvider.select((u) => u.shouldShowFloatingPrompt),
+      (prev, shouldShow) {
+        if (shouldShow && prev != true && celebrationText == null) {
+          _triggerFloatingUpdatePrompt();
+        }
+      },
+    );
+    final hasUpdate = ref.watch(appUpdateProvider.select((u) => u.hasUpdate));
     if (tab == 1 || tab == 3) {
       ref.watch(settings.select((s) => s['groups']));
     }
@@ -622,6 +654,15 @@ class _HomeState extends ConsumerState<Home> {
             ),
           ),
           if (celebrationText != null) _buildCelebrationOverlay(p),
+          if (celebrationText == null && _showFloatingUpdate)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: UpdateFloatingPrompt(
+                onDismiss: _dismissFloatingUpdatePrompt,
+              ),
+            ),
           if (MediaQuery.viewInsetsOf(context).bottom == 0) ...[
             Positioned(
               left: 0,
@@ -676,7 +717,7 @@ class _HomeState extends ConsumerState<Home> {
               bottom: 14,
               left: 12,
               right: 12,
-              child: _buildBottomBar(p),
+              child: _buildBottomBar(p, hasUpdate: hasUpdate),
             ),
           ],
         ],
