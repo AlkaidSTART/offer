@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:offer/discovery.dart';
-import 'package:offer/ui/surfaces.dart';
+import 'package:offerbird/discovery.dart';
+import 'package:offerbird/ui/surfaces.dart';
 
 void main() {
   testWidgets('all supported sources and platforms render brand icons', (
