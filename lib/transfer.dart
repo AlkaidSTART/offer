@@ -11,6 +11,7 @@ import 'glass.dart';
 import 'haptics.dart';
 import 'model.dart';
 import 'motion.dart';
+import 'router.dart';
 
 const columns = ['公司名称', '岗位名称', '城市', '求职批次', '看板分组', '状态', '时间', '备注'];
 String safeCell(String s) => RegExp(r'^\s*[=+@-]').hasMatch(s) ? "'$s" : s;
@@ -133,7 +134,7 @@ class TransferPage extends ConsumerWidget {
           final data = await file.readAsString();
           if (!context.mounted) return;
           final plan = ImportPlan(data, json, ref.read(board));
-          await pushPage(context, ImportPage(file.name, plan));
+          await context.pushImportPreview(file.name, plan);
         } else {
           final bytes = Uint8List.fromList(
             utf8.encode(

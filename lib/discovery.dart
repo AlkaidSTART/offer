@@ -7,6 +7,7 @@ import 'glass.dart';
 import 'haptics.dart';
 import 'model.dart';
 import 'motion.dart';
+import 'router.dart';
 
 const sources = {
   '字节跳动': 'https://jobs.bytedance.com/',
@@ -513,10 +514,7 @@ class _FavoritesState extends ConsumerState<Favorites> {
                 onTap: expired
                     ? null
                     : () async {
-                        final action = await pushPage<String>(
-                          context,
-                          JobPage(j),
-                        );
+                        final action = await context.pushJob(j);
                         if (context.mounted && action != null) {
                           Navigator.pop(context, (j, action));
                         }

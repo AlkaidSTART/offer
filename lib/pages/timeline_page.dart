@@ -3,12 +3,11 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../discovery.dart';
 import '../glass.dart';
 import '../haptics.dart';
 import '../model.dart';
 import '../motion.dart';
-import 'basic_info_edit_page.dart';
+import '../router.dart';
 
 class Timeline extends ConsumerStatefulWidget {
   final Application a;
@@ -21,10 +20,7 @@ class _TimelineState extends ConsumerState<Timeline> {
   late Application current = widget.a;
 
   Future<void> editBasics() async {
-    final updated = await pushPage<Application>(
-      context,
-      BasicInfoEditPage(current),
-    );
+    final updated = await context.pushBasicInfo(current);
     if (!mounted || updated == null) return;
     setState(() => current = updated);
     notice(context, '已更新基本信息');
@@ -300,7 +296,7 @@ class _TimelineState extends ConsumerState<Timeline> {
           Icons.description_outlined,
           '岗位快照',
           (a.info['link'] ?? '').isNotEmpty ? '含原链接' : '',
-          () => pushPage(context, SnapshotPage(a)),
+          () => context.pushSnapshot(a),
         ),
         setting(
           Icons.edit_note_rounded,
@@ -315,7 +311,7 @@ class _TimelineState extends ConsumerState<Timeline> {
         haptic: true,
         child: FilledButton.icon(
           icon: const Icon(Icons.update_rounded, size: 20),
-          onPressed: () => Navigator.pop(context, ('edit', a)),
+          onPressed: () => Navigator.pop(context, TimelineEdit(a)),
           label: const Text('更新进度'),
         ),
       ),
@@ -332,7 +328,7 @@ class _TimelineState extends ConsumerState<Timeline> {
                 final archived = a.toggleArchive();
                 await ref.read(board.notifier).save(archived, a);
                 if (context.mounted) {
-                  Navigator.pop(context, ('archived', archived));
+                  Navigator.pop(context, TimelineArchived(archived));
                 }
               },
             ),
@@ -349,7 +345,7 @@ class _TimelineState extends ConsumerState<Timeline> {
                 final trashed = a.recycle();
                 await ref.read(board.notifier).save(trashed, a);
                 if (context.mounted) {
-                  Navigator.pop(context, ('trashed', trashed));
+                  Navigator.pop(context, TimelineTrashed(trashed));
                 }
               },
             ),

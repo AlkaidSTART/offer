@@ -5,6 +5,7 @@ import 'glass.dart';
 import 'haptics.dart';
 import 'model.dart';
 import 'motion.dart';
+import 'router.dart';
 
 /// Helper to rename a batch across settings and all existing applications.
 Future<String?> renameBatch(
@@ -118,10 +119,7 @@ Future<String?> pickBatch(
                     onPressed: () async {
                       Haptics.tick();
                       Navigator.pop(ctx);
-                      final chosen = await pushPage<String>(
-                        context,
-                        BatchesPage(current),
-                      );
+                      final chosen = await context.pushBatches(current);
                       if (chosen != null) {
                         await ref.read(settings.notifier).put('current', chosen);
                       }
@@ -521,9 +519,9 @@ class _BoardSettingsState extends ConsumerState<BoardSettings> {
                                   Icons.chevron_right_rounded,
                                   color: p.textTertiary,
                                 ),
-                                onTap: () => pushPage(
-                                  context,
-                                  StatusEditor(name, index: index),
+                                onTap: () => context.pushStatusEditor(
+                                  name,
+                                  index: index,
                                 ),
                               );
                             },
@@ -534,7 +532,7 @@ class _BoardSettingsState extends ConsumerState<BoardSettings> {
                               padding: const EdgeInsets.only(top: 6),
                               child: pill(
                                 '＋ 添加状态',
-                                () => pushPage(context, StatusEditor(name)),
+                                () => context.pushStatusEditor(name),
                                 selected: true,
                               ),
                             ),

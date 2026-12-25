@@ -116,8 +116,12 @@ Widget heading(String title, {String? subtitle, Widget? action}) => Builder(
           ),
           if (action != null)
             ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 148),
-              child: action,
+              constraints: const BoxConstraints(maxWidth: 184),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: action,
+              ),
             ),
         ],
       ),
@@ -318,9 +322,6 @@ Widget identity(
 );
 
 const gap = SizedBox(height: 16);
-
-Future<T?> pushPage<T>(BuildContext c, Widget page) =>
-    Navigator.of(c).push<T>(sharedAxisRoute<T>(page));
 
 void notice(
   BuildContext c,

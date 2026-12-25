@@ -9,34 +9,34 @@ import 'package:material_ui/material_ui.dart';
 
 import '../catalog.dart';
 import '../countdown.dart';
-import '../details.dart';
-import '../discovery.dart';
 import '../glass.dart';
 import '../haptics.dart';
 import '../model.dart';
 import '../motion.dart';
+import '../router.dart';
 import '../settings.dart';
-import '../welcome.dart';
 import 'applications_tab.dart';
 import 'discovery_tab.dart';
 import 'management_tab.dart';
 import 'overview_tab.dart';
 
 class Home extends ConsumerStatefulWidget {
-  const Home({super.key});
+  final AppTab? routeTab;
+  final Widget? shellChild;
+  const Home({super.key, this.routeTab, this.shellChild});
   @override
   ConsumerState<Home> createState() => _HomeState();
 }
 
 class _HomeState extends ConsumerState<Home> {
-  int tab = 0, prevTab = 0;
+  late int tab = widget.routeTab?.index ?? 0;
+  int prevTab = 0;
   String batch = batches.first, stage = '全部', city = '城市', kind = '类型';
   String boardType = '全部类型';
   final searches = [TextEditingController(), TextEditingController()];
   final closed = <String>{};
   bool recommended = true;
   final saved = <Job>{};
-  late bool welcome;
   final dragging = ValueNotifier(false);
   late final ConfettiController confetti = ConfettiController(
     duration: const Duration(milliseconds: 1200),
@@ -88,10 +88,7 @@ class _HomeState extends ConsumerState<Home> {
   );
 
   Future<void> showJob(Job j) async {
-    final target = await pushPage<String>(
-      context,
-      JobPage(j, bookmark: favoriteButton(j)),
-    );
+    final target = await context.pushJob(j, bookmark: favoriteButton(j));
     if (mounted && target != null) edit(job: j, target: target);
   }
 
@@ -101,12 +98,20 @@ class _HomeState extends ConsumerState<Home> {
     final prefs = ref.read(storage);
     final opts = ref.read(settings);
     Haptics.enabled = opts['haptics'] != false;
-    welcome =
-        opts['started'] != true && prefs?.getString('ui.preview.v1') == null;
     batch = opts['current'] ?? batches.first;
     final ids = prefs?.getStringList('ui.saved') ?? [];
     final allJobs = [...jobs, ...ref.read(catalog).jobs];
     saved.addAll(allJobs.where((j) => ids.contains(jobKey(j))));
+  }
+
+  @override
+  void didUpdateWidget(covariant Home oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextTab = widget.routeTab?.index;
+    if (nextTab != null && nextTab != tab) {
+      prevTab = tab;
+      tab = nextTab;
+    }
   }
 
   @override
@@ -123,6 +128,10 @@ class _HomeState extends ConsumerState<Home> {
   void selectTab(int i) {
     if (i == tab) return;
     Haptics.tap();
+    if (widget.routeTab != null) {
+      context.goTab(AppTab.values[i]);
+      return;
+    }
     setState(() {
       prevTab = tab;
       tab = i;
@@ -158,24 +167,25 @@ class _HomeState extends ConsumerState<Home> {
         old = pending;
       }
     }
-    final result = await Navigator.push<Application>(
-      context,
-      sharedAxisRoute<Application>(
-        EditPage(
-          old: old,
-          job: job,
-          target: target,
-          presetCompany: presetCompany,
-          presetLink: presetLink,
-          batch: batch == '全部批次' ? active.first : batch,
-        ),
-        type: SharedAxisTransitionType.scaled,
+    final result = await context.pushEdit(
+      EditRouteArgs(
+        old: old,
+        job: job,
+        target: target,
+        presetCompany: presetCompany,
+        presetLink: presetLink,
+        batch: batch == '全部批次' ? active.first : batch,
       ),
     );
     if (!mounted || result == null) return;
+    if (widget.routeTab != null) {
+      context.goOverview();
+    }
     setState(() {
-      prevTab = tab;
-      tab = 0;
+      if (widget.routeTab == null) {
+        prevTab = tab;
+        tab = 0;
+      }
       batch = result.batch;
       stage = '全部';
       closed.remove(result.stage);
@@ -264,38 +274,41 @@ class _HomeState extends ConsumerState<Home> {
   }
 
   Future<void> openTimeline(Application a) async {
-    final result = await Navigator.push<(String, Application)>(
-      context,
-      sharedAxisRoute<(String, Application)>(Timeline(a)),
-    );
+    final result = await context.pushTimeline(a);
     if (!mounted || result == null) return;
-    final (action, target) = result;
-    if (action == 'edit') {
-      edit(old: target);
-    } else if (action == 'archived') {
-      notice(
-        context,
-        '已归档「${target.company}」',
-        actionLabel: '撤销',
-        onAction: () {
-          final current = ref.read(board).where((e) => e == target).firstOrNull;
-          if (current != null) {
-            ref.read(board.notifier).save(current.toggleArchive(), current);
-          }
-        },
-      );
-    } else if (action == 'trashed') {
-      notice(
-        context,
-        '已移入回收站，30 天内可恢复',
-        actionLabel: '撤销',
-        onAction: () {
-          final current = ref.read(board).where((e) => e == target).firstOrNull;
-          if (current != null) {
-            ref.read(board.notifier).save(current.recycle(), current);
-          }
-        },
-      );
+    switch (result) {
+      case TimelineEdit(:final application):
+        edit(old: application);
+      case TimelineArchived(:final application):
+        notice(
+          context,
+          '已归档「${application.company}」',
+          actionLabel: '撤销',
+          onAction: () {
+            final current = ref
+                .read(board)
+                .where((e) => e == application)
+                .firstOrNull;
+            if (current != null) {
+              ref.read(board.notifier).save(current.toggleArchive(), current);
+            }
+          },
+        );
+      case TimelineTrashed(:final application):
+        notice(
+          context,
+          '已移入回收站，30 天内可恢复',
+          actionLabel: '撤销',
+          onAction: () {
+            final current = ref
+                .read(board)
+                .where((e) => e == application)
+                .firstOrNull;
+            if (current != null) {
+              ref.read(board.notifier).save(current.recycle(), current);
+            }
+          },
+        );
     }
   }
 
@@ -503,15 +516,6 @@ class _HomeState extends ConsumerState<Home> {
       ref.watch(settings.select((s) => (s['batches'], s['past'])));
     }
     final p = paletteOf(context);
-    if (welcome) {
-      return Welcome(
-        () => setState(() {
-          welcome = false;
-          batch = ref.read(settings)['current'] ?? batches.first;
-          tab = 0;
-        }),
-      );
-    }
     final list = tab == 2
         ? const <Application>[]
         : ref
@@ -528,7 +532,10 @@ class _HomeState extends ConsumerState<Home> {
 
     return Surface(
       Stack(
+        fit: StackFit.expand,
         children: [
+          if (widget.shellChild != null)
+            Positioned.fill(child: Offstage(child: widget.shellChild!)),
           Positioned.fill(
             child: PageTransitionSwitcher(
               duration: const Duration(milliseconds: 280),
@@ -602,7 +609,7 @@ class _HomeState extends ConsumerState<Home> {
                       setState(() => batch = next);
                       ref.read(settings.notifier).put('current', next);
                     },
-                    onShowWelcome: () => setState(() => welcome = true),
+                    onShowWelcome: () => context.goWelcome(),
                   ),
                 },
               ),

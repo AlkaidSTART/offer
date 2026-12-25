@@ -6,6 +6,7 @@ import '../discovery.dart';
 import '../glass.dart';
 import '../haptics.dart';
 import '../model.dart';
+import '../router.dart';
 
 class DiscoveryTab extends ConsumerWidget {
   final String searchQuery;
@@ -130,10 +131,7 @@ class DiscoveryTab extends ConsumerWidget {
                           ),
                           const SizedBox(width: 6),
                           pill('求职偏好', () async {
-                            final done = await pushPage<bool>(
-                              context,
-                              const PreferencesPage(),
-                            );
+                            final done = await context.pushPreferences();
                             if (done == true) onRecommendedChanged(true);
                           }, icon: Icons.tune_rounded),
                         ],
@@ -176,9 +174,9 @@ class DiscoveryTab extends ConsumerWidget {
                             pill(
                               saved.isEmpty ? '收藏' : '收藏 ${saved.length}',
                               () async {
-                                final result = await pushPage<(Job, String)>(
-                                  context,
-                                  Favorites(saved, onBookmark),
+                                final result = await context.pushFavorites(
+                                  saved,
+                                  onBookmark,
                                 );
                                 if (result != null) {
                                   onEdit(job: result.$1, target: result.$2);
@@ -259,10 +257,7 @@ class DiscoveryTab extends ConsumerWidget {
                                 ),
                                 pill(
                                   '设置求职偏好',
-                                  () => pushPage(
-                                    context,
-                                    const PreferencesPage(),
-                                  ),
+                                  () => context.pushPreferences(),
                                 ),
                               ],
                             ),
@@ -467,20 +462,20 @@ class DiscoveryTab extends ConsumerWidget {
                               size: 18,
                               color: p.textTertiary,
                             ),
-                            onTap: () => pushPage(context, const NewsPage()),
+                            onTap: () => context.pushNews(),
                           ),
                         for (final n in allNews)
                           ListTile(
                             leading: Logo(n.company),
                             title: Text(n.title),
                             trailing: const Icon(Icons.chevron_right_rounded),
-                            onTap: () => pushPage(context, const NewsPage()),
+                            onTap: () => context.pushNews(),
                           ),
                         for (final n in news)
                           ListTile(
                             title: Text(n.$2),
                             trailing: const Icon(Icons.chevron_right_rounded),
-                            onTap: () => pushPage(context, const NewsPage()),
+                            onTap: () => context.pushNews(),
                           ),
                       ]),
                     ],

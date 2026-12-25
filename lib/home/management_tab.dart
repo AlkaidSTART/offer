@@ -1,13 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../details.dart';
 import '../glass.dart';
 import '../haptics.dart';
 import '../model.dart';
 import '../motion.dart';
-import '../settings.dart';
-import '../transfer.dart';
+import '../router.dart';
 import 'record_card.dart';
 
 class ManagementTab extends ConsumerWidget {
@@ -54,7 +52,7 @@ class ManagementTab extends ConsumerWidget {
         borderRadius: BorderRadius.circular(14),
         onTap: () {
           Haptics.tick();
-          pushPage(context, Stats(batch));
+          context.pushStats(batch);
         },
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 14),
@@ -193,10 +191,7 @@ class ManagementTab extends ConsumerWidget {
             '求职批次',
             batch,
             () async {
-              final chosen = await pushPage<String>(
-                context,
-                BatchesPage(batch),
-              );
+              final chosen = await context.pushBatches(batch);
               final next =
                   chosen ??
                   (activeBatches.contains(batch) || batch == '全部批次'
@@ -210,7 +205,7 @@ class ManagementTab extends ConsumerWidget {
             Icons.view_kanban_outlined,
             '看板与状态',
             '${groups.length} 列',
-            () => pushPage(context, const BoardSettings()),
+            () => context.pushBoardSettings(),
             iconColor: p.dopamineLavender,
           ),
         ]),
@@ -220,28 +215,28 @@ class ManagementTab extends ConsumerWidget {
             Icons.bar_chart_rounded,
             '求职统计',
             '',
-            () => pushPage(context, Stats(batch)),
+            () => context.pushStats(batch),
             iconColor: p.dopamineSage,
           ),
           setting(
             Icons.swap_vert_rounded,
             '数据导入与导出',
             'JSON / CSV',
-            () => pushPage(context, const TransferPage()),
+            () => context.pushTransfer(),
             iconColor: p.dopamineBlue,
           ),
           setting(
             Icons.archive_outlined,
             '已归档投递',
             archivedCount > 0 ? '$archivedCount' : '',
-            () => pushPage(context, const ArchivePage()),
+            () => context.pushArchive(),
             iconColor: p.dopamineButter,
           ),
           setting(
             Icons.delete_outline_rounded,
             '回收站',
             trashCount > 0 ? '$trashCount' : '',
-            () => pushPage(context, const ArchivePage(trash: true)),
+            () => context.pushArchive(trash: true),
             iconColor: p.dopamineRose,
           ),
         ]),

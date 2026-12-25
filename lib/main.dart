@@ -1,13 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'glass.dart';
-import 'home/home_page.dart';
 import 'model.dart';
+import 'router.dart';
 
 export 'home/home_page.dart';
+export 'router.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,14 +20,11 @@ Future<void> main() async {
   );
 }
 
-final router = GoRouter(
-  routes: [GoRoute(path: '/', builder: (c, s) => const Home())],
-);
-
 class MyApp extends ConsumerWidget {
   const MyApp({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(routerProvider);
     final mode = AppThemeMode.fromKey(
       ref.watch(settings.select((s) => s['theme'] as String?)),
     );

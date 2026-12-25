@@ -1,13 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'discovery.dart';
 import 'glass.dart';
 import 'haptics.dart';
 import 'model.dart';
 import 'motion.dart';
-import 'settings.dart';
-import 'transfer.dart';
+import 'router.dart';
 
 class Welcome extends ConsumerStatefulWidget {
   final VoidCallback finish;
@@ -53,20 +51,20 @@ class _WelcomeState extends ConsumerState<Welcome> {
             data: const ListTileThemeData(minTileHeight: 60),
             child: group([
               setting(Icons.layers_outlined, '选择求职批次', batch, () async {
-                final v = await pushPage<String>(context, BatchesPage(batch));
+                final v = await context.pushBatches(batch);
                 if (mounted && v != null) setState(() => batch = v);
               }),
               setting(
                 Icons.tune_rounded,
                 '设置求职偏好',
                 '选填',
-                () => pushPage(context, const PreferencesPage()),
+                () => context.pushPreferences(),
               ),
               setting(
                 Icons.file_upload_outlined,
                 '导入已有记录',
                 'JSON / CSV',
-                () => pushPage(context, const TransferPage()),
+                () => context.pushTransfer(),
               ),
             ]),
           ).enter(index: 2, slideY: 0.05),
