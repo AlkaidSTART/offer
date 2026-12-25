@@ -58,15 +58,10 @@ Widget section(
             ),
             ?trailing,
             if (onTap != null)
-              AnimatedRotation(
-                turns: open ? 0 : 0.5,
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
-                child: Icon(
-                  Icons.keyboard_arrow_up_rounded,
-                  color: p.textTertiary,
-                  size: 19,
-                ),
+              IosDisclosureChevron(
+                open: open,
+                color: p.textTertiary,
+                size: 19,
               ),
           ],
         ),
@@ -247,6 +242,157 @@ class PageBody extends StatelessWidget {
         ],
       ),
     ),
+  );
+}
+
+/// Virtualized sliver-backed equivalent of [PageBody] for potentially long lists.
+class SliverPageBody extends StatelessWidget {
+  final String title;
+  final List<Widget> slivers;
+  final Widget? action;
+  final String? subtitle;
+  final double cacheExtent;
+
+  const SliverPageBody(
+    this.title,
+    this.slivers, {
+    this.action,
+    this.subtitle,
+    this.cacheExtent = 480,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) => Surface(
+    CustomScrollView(
+      scrollCacheExtent: ScrollCacheExtent.pixels(cacheExtent),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 40),
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    back(),
+                    heading(
+                      title,
+                      action: action,
+                      subtitle: subtitle,
+                    ).enter(index: 0),
+                  ],
+                ),
+              ),
+              ...slivers,
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _InsetTopDividerPainter extends CustomPainter {
+  final Color color;
+  final double indent;
+  final double endIndent;
+
+  const _InsetTopDividerPainter({
+    required this.color,
+    required this.indent,
+    required this.endIndent,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 0.6;
+    canvas.drawLine(
+      Offset(indent, 0.3),
+      Offset((size.width - endIndent).clamp(indent, size.width), 0.3),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_InsetTopDividerPainter oldDelegate) =>
+      oldDelegate.color != color ||
+      oldDelegate.indent != indent ||
+      oldDelegate.endIndent != endIndent;
+}
+
+/// Virtualized glass-card sliver list with optional O(1) fixed-extent layout
+/// via [prototypeItem] and hairline row dividers.
+Widget virtualGlassSliver({
+  required BuildContext context,
+  required int itemCount,
+  required NullableIndexedWidgetBuilder itemBuilder,
+  Widget? prototypeItem,
+  double dividerIndent = 64,
+  double dividerEndIndent = 16,
+  Key? key,
+}) {
+  final dividerColor = paletteOf(context).divider;
+  final dividerPainter = _InsetTopDividerPainter(
+    color: dividerColor,
+    indent: dividerIndent,
+    endIndent: dividerEndIndent,
+  );
+  Widget buildRow(BuildContext context, int index) {
+    final child = itemBuilder(context, index);
+    if (child == null) return const SizedBox.shrink();
+    final row = Material(type: MaterialType.transparency, child: child);
+    if (index == 0) return row;
+    return CustomPaint(foregroundPainter: dividerPainter, child: row);
+  }
+
+  final Widget sliver;
+  if (prototypeItem != null) {
+    sliver = SliverPrototypeExtentList.builder(
+      prototypeItem: Material(
+        type: MaterialType.transparency,
+        child: prototypeItem,
+      ),
+      itemCount: itemCount,
+      addAutomaticKeepAlives: false,
+      addRepaintBoundaries: true,
+      itemBuilder: buildRow,
+    );
+  } else {
+    sliver = SliverList.builder(
+      itemCount: itemCount,
+      addAutomaticKeepAlives: false,
+      addRepaintBoundaries: true,
+      itemBuilder: (context, index) {
+        final child = itemBuilder(context, index);
+        if (child == null) return null;
+        return Material(
+          type: MaterialType.transparency,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (index > 0)
+                Divider(
+                  indent: dividerIndent,
+                  endIndent: dividerEndIndent,
+                  height: 0.6,
+                  thickness: 0.6,
+                  color: dividerColor,
+                ),
+              child,
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  return DecoratedSliver(
+    key: key,
+    decoration: glassDecoration(context),
+    sliver: sliver,
   );
 }
 

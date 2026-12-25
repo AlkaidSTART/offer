@@ -64,9 +64,12 @@ void main() {
     expect(find.byIcon(Icons.business_rounded), findsNothing);
 
     final images = tester.widgetList<Image>(find.byType(Image)).toList();
-    final imageAssets = images
-        .map((img) => (img.image as AssetImage).assetName)
-        .toList();
+    String assetNameOf(ImageProvider provider) => switch (provider) {
+      ResizeImage(:final imageProvider) => assetNameOf(imageProvider),
+      AssetImage(:final assetName) => assetName,
+      _ => '',
+    };
+    final imageAssets = images.map((img) => assetNameOf(img.image)).toList();
     expect(imageAssets, [
       'assets/icons/boss.png',
       'assets/icons/boss.png',
@@ -162,6 +165,9 @@ void main() {
 
     expect(find.text('BOSS 直聘'), findsOneWidget);
     final img = tester.widget<Image>(find.byType(Image));
-    expect((img.image as AssetImage).assetName, 'assets/icons/boss.png');
+    final provider = img.image is ResizeImage
+        ? (img.image as ResizeImage).imageProvider
+        : img.image;
+    expect((provider as AssetImage).assetName, 'assets/icons/boss.png');
   });
 }

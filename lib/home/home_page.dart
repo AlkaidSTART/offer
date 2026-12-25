@@ -112,6 +112,7 @@ class _HomeState extends ConsumerState<Home> {
     final ids = prefs?.getStringList('ui.saved') ?? [];
     final allJobs = [...jobs, ...ref.read(catalog).jobs];
     saved.addAll(allJobs.where((j) => ids.contains(jobKey(j))));
+    closed.addAll(prefs?.getStringList('ui.applications.closed') ?? const []);
   }
 
   @override
@@ -662,14 +663,30 @@ class _HomeState extends ConsumerState<Home> {
                   dragging: dragging,
                   batchButton: batchButton(),
                   searchField: search(0),
-                  onStageChanged: (s) => setState(() {
-                    stage = s;
-                    closed.remove(s);
-                  }),
+                  onStageChanged: (s) {
+                    setState(() {
+                      stage = s;
+                      closed.remove(s);
+                    });
+                    ref
+                        .read(storage)
+                        ?.setStringList(
+                          'ui.applications.closed',
+                          closed.toList(),
+                        );
+                  },
                   onBoardTypeChanged: (t) => setState(() => boardType = t),
-                  onToggleClosed: (s) => setState(() {
-                    if (!closed.remove(s)) closed.add(s);
-                  }),
+                  onToggleClosed: (s) {
+                    setState(() {
+                      if (!closed.remove(s)) closed.add(s);
+                    });
+                    ref
+                        .read(storage)
+                        ?.setStringList(
+                          'ui.applications.closed',
+                          closed.toList(),
+                        );
+                  },
                   onEdit: edit,
                   onOpenTimeline: openTimeline,
                   onSelectTab: selectTab,
@@ -719,28 +736,6 @@ class _HomeState extends ConsumerState<Home> {
               ),
             ),
           if (MediaQuery.viewInsetsOf(context).bottom == 0) ...[
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 84,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: const [0.0, 0.6, 1.0],
-                      colors: [
-                        p.bg.withValues(alpha: 0),
-                        p.bg.withValues(alpha: 0.24),
-                        p.bg.withValues(alpha: 0.68),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
             if (showQuickAdd)
               Positioned.fill(
                 child: LuxurySpeedDialFab(

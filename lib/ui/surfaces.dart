@@ -279,6 +279,8 @@ class Logo extends ConsumerWidget {
             ? Color(customColor)
             : Color(companyPalette[name.hashCode.abs() % companyPalette.length]));
     final radius = size * 0.27;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final decodePx = (size * dpr).round().clamp(32, 256);
     Widget buildBrandChild(_BrandAsset item) {
       final child = item.asset.endsWith('.svg')
           ? SvgPicture.asset(
@@ -288,6 +290,9 @@ class Logo extends ConsumerWidget {
           : Image.asset(
               item.asset,
               fit: BoxFit.cover,
+              cacheWidth: decodePx,
+              cacheHeight: decodePx,
+              gaplessPlayback: true,
               filterQuality: FilterQuality.medium,
             );
       return item.fullBleed

@@ -134,6 +134,7 @@ class DiscoveryTab extends ConsumerWidget {
       },
       child: CustomScrollView(
         key: const PageStorageKey('discover'),
+        scrollCacheExtent: const ScrollCacheExtent.pixels(480),
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverPadding(
@@ -466,64 +467,40 @@ class DiscoveryTab extends ConsumerWidget {
                     ),
                   )
                 else
-                  DecoratedSliver(
-                    decoration: glassDecoration(context),
-                    sliver: SliverList.builder(
-                      itemCount: list.length,
-                      itemBuilder: (context, index) {
-                        final j = list[index];
-                        final detail = cat.detailFor(j);
-                        final meta = [
-                          j.$1,
-                          j.$3,
-                          j.$4,
-                          if (detail != null && detail.salary.isNotEmpty)
-                            detail.salary,
-                          if (detail != null && detail.platform.isNotEmpty)
-                            detail.platform,
-                        ].join(' · ');
-                        return Material(
-                          type: MaterialType.transparency,
-                          child: Column(
-                            children: [
-                              if (index > 0)
-                                Divider(
-                                  indent: 68,
-                                  endIndent: 16,
-                                  height: 0.6,
-                                  thickness: 0.6,
-                                  color: p.divider,
-                                ),
-                              ListTile(
-                                leading: Logo(
-                                  j.$1,
-                                  source:
-                                      detail?.platform ?? detail?.source ?? '',
-                                ),
-                                title: Text(
-                                  j.$2,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: p.textPrimary,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  meta,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: p.textSecondary,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                trailing: favoriteButton(j),
-                                onTap: () => onShowJob(j),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+                  virtualGlassSliver(
+                    context: context,
+                    itemCount: list.length,
+                    dividerIndent: 68,
+                    dividerEndIndent: 16,
+                    prototypeItem: _DiscoveryJobRow(
+                      company: '公司名称',
+                      title: '岗位名称',
+                      meta: '公司 · 城市 · 社招 · 薪资',
+                      source: '',
+                      trailing: const SizedBox(width: 48, height: 48),
+                      onTap: () {},
                     ),
+                    itemBuilder: (context, index) {
+                      final j = list[index];
+                      final detail = cat.detailFor(j);
+                      final meta = [
+                        j.$1,
+                        j.$3,
+                        j.$4,
+                        if (detail != null && detail.salary.isNotEmpty)
+                          detail.salary,
+                        if (detail != null && detail.platform.isNotEmpty)
+                          detail.platform,
+                      ].join(' · ');
+                      return _DiscoveryJobRow(
+                        company: j.$1,
+                        title: j.$2,
+                        meta: meta,
+                        source: detail?.platform ?? detail?.source ?? '',
+                        trailing: favoriteButton(j),
+                        onTap: () => onShowJob(j),
+                      );
+                    },
                   ),
                 if (q.isEmpty)
                   SliverList.list(
@@ -639,8 +616,8 @@ class DiscoveryTab extends ConsumerWidget {
                           ),
                       ]),
                       section('招聘公告', dotColor: p.stageWritten),
-                      group([
-                        if (allNews.isEmpty && news.isEmpty)
+                      if (allNews.isEmpty && news.isEmpty)
+                        group([
                           ListTile(
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 14,
@@ -667,26 +644,119 @@ class DiscoveryTab extends ConsumerWidget {
                             ),
                             onTap: () => context.pushNews(),
                           ),
-                        for (final n in allNews)
-                          ListTile(
-                            leading: Logo(n.company),
-                            title: Text(n.title),
-                            trailing: const Icon(Icons.chevron_right_rounded),
-                            onTap: () => context.pushNews(),
-                          ),
-                        for (final n in news)
-                          ListTile(
-                            title: Text(n.$2),
-                            trailing: const Icon(Icons.chevron_right_rounded),
-                            onTap: () => context.pushNews(),
-                          ),
-                      ]),
+                        ]),
                     ],
+                  ),
+                if (q.isEmpty && (allNews.isNotEmpty || news.isNotEmpty))
+                  virtualGlassSliver(
+                    context: context,
+                    itemCount: allNews.length + news.length,
+                    prototypeItem: const ListTile(
+                      leading: Logo('公司'),
+                      title: Text(
+                        '招聘公告标题',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: Icon(Icons.chevron_right_rounded),
+                    ),
+                    itemBuilder: (context, index) {
+                      if (index < allNews.length) {
+                        final n = allNews[index];
+                        return ListTile(
+                          leading: Logo(n.company),
+                          title: Text(
+                            n.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () => context.pushNews(),
+                        );
+                      }
+                      final n = news[index - allNews.length];
+                      return ListTile(
+                        title: Text(
+                          n.$2,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => context.pushNews(),
+                      );
+                    },
                   ),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _DiscoveryJobRow extends StatelessWidget {
+  final String company;
+  final String title;
+  final String meta;
+  final String source;
+  final Widget trailing;
+  final VoidCallback onTap;
+
+  const _DiscoveryJobRow({
+    required this.company,
+    required this.title,
+    required this.meta,
+    required this.source,
+    required this.trailing,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = paletteOf(context);
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+        child: Row(
+          children: [
+            Logo(company, source: source),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                      color: p.textPrimary,
+                      height: 1.25,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    meta,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: p.textSecondary,
+                      fontSize: 13,
+                      height: 1.25,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 4),
+            trailing,
+          ],
+        ),
       ),
     );
   }

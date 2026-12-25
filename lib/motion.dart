@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:animations/animations.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/physics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -415,6 +416,469 @@ class Collapsible extends StatelessWidget {
   );
 }
 
+/// iOS-style interruptible spring collapsible container (matches SwiftUI
+/// `.spring(response: 0.35, dampingFraction: 0.86)` disclosure motion).
+///
+/// Combines spring-driven height folding, subtle depth scale, vertical tuck,
+/// and opacity fade, while preserving card shadows when fully expanded.
+class IosCollapsible extends StatefulWidget {
+  final bool open;
+  final Widget child;
+
+  const IosCollapsible({
+    required this.open,
+    required this.child,
+    super.key,
+  });
+
+  @override
+  State<IosCollapsible> createState() => _IosCollapsibleState();
+}
+
+class _IosCollapsibleState extends State<IosCollapsible>
+    with SingleTickerProviderStateMixin {
+  static const _spring = SpringDescription(
+    mass: 1.0,
+    stiffness: 320.0,
+    damping: 28.0,
+  );
+  static const _tolerance = Tolerance(distance: 1e-3, velocity: 1e-3);
+
+  late final AnimationController _controller = AnimationController.unbounded(
+    vsync: this,
+    value: widget.open ? 1.0 : 0.0,
+  );
+
+  @override
+  void didUpdateWidget(covariant IosCollapsible oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.open != widget.open) {
+      final target = widget.open ? 1.0 : 0.0;
+      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+        _controller.value = target;
+      } else {
+        final simulation = SpringSimulation(
+          _spring,
+          _controller.value,
+          target,
+          _controller.velocity,
+          tolerance: _tolerance,
+        );
+        _controller.animateWith(simulation);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    child: widget.child,
+    builder: (context, child) {
+      final raw = _controller.value;
+      final t = raw.clamp(0.0, 1.0);
+      final animating = _controller.isAnimating;
+      if (!widget.open && !animating && t <= 0.001) {
+        return const SizedBox(width: double.infinity, height: 0);
+      }
+      if (widget.open && !animating && t >= 0.999) {
+        return child!;
+      }
+      final opacity = ((t - 0.12) / 0.88).clamp(0.0, 1.0);
+      final scale = lerpDouble(0.955, 1.0, t)!;
+      final translateY = lerpDouble(-10.0, 0.0, t)!;
+      return IgnorePointer(
+        ignoring: !widget.open,
+        child: ClipRect(
+          child: Align(
+            alignment: Alignment.topCenter,
+            heightFactor: t,
+            child: Opacity(
+              opacity: opacity,
+              child: Transform.translate(
+                offset: Offset(0, translateY),
+                child: Transform.scale(
+                  scale: scale,
+                  alignment: Alignment.topCenter,
+                  child: child,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// Sliver counterpart of [IosCollapsible] that preserves lazy sliver layout
+/// (e.g. [SliverList.builder]) while matching the exact iOS spring fold,
+/// opacity fade, vertical tuck, and subtle depth scale motion.
+class SliverIosCollapsible extends StatefulWidget {
+  final bool open;
+  final Widget sliver;
+
+  const SliverIosCollapsible({
+    required this.open,
+    required this.sliver,
+    super.key,
+  });
+
+  @override
+  State<SliverIosCollapsible> createState() => _SliverIosCollapsibleState();
+}
+
+class _SliverIosCollapsibleState extends State<SliverIosCollapsible>
+    with SingleTickerProviderStateMixin {
+  static const _spring = SpringDescription(
+    mass: 1.0,
+    stiffness: 320.0,
+    damping: 28.0,
+  );
+  static const _tolerance = Tolerance(distance: 1e-3, velocity: 1e-3);
+
+  late final AnimationController _controller = AnimationController.unbounded(
+    vsync: this,
+    value: widget.open ? 1.0 : 0.0,
+  );
+
+  @override
+  void didUpdateWidget(covariant SliverIosCollapsible oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.open != widget.open) {
+      final target = widget.open ? 1.0 : 0.0;
+      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+        _controller.value = target;
+      } else {
+        final simulation = SpringSimulation(
+          _spring,
+          _controller.value,
+          target,
+          _controller.velocity,
+          tolerance: _tolerance,
+        );
+        _controller.animateWith(simulation);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    builder: (context, _) {
+      final t = _controller.value.clamp(0.0, 1.0);
+      final animating = _controller.isAnimating;
+      if (!widget.open && !animating && t <= 0.001) {
+        return const SliverToBoxAdapter(child: SizedBox.shrink());
+      }
+      final opacity = ((t - 0.12) / 0.88).clamp(0.0, 1.0);
+      final scale = lerpDouble(0.955, 1.0, t)!;
+      final translateY = lerpDouble(-10.0, 0.0, t)!;
+      return _SliverIosFold(
+        factor: t,
+        opacity: opacity,
+        scale: scale,
+        translateY: translateY,
+        animating: animating,
+        sliver: widget.sliver,
+      );
+    },
+  );
+}
+
+class _SliverIosFold extends SingleChildRenderObjectWidget {
+  final double factor;
+  final double opacity;
+  final double scale;
+  final double translateY;
+  final bool animating;
+
+  const _SliverIosFold({
+    required this.factor,
+    required this.opacity,
+    required this.scale,
+    required this.translateY,
+    required this.animating,
+    required Widget sliver,
+  }) : super(child: sliver);
+
+  @override
+  _RenderSliverIosFold createRenderObject(BuildContext context) =>
+      _RenderSliverIosFold(factor, opacity, scale, translateY, animating);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSliverIosFold renderObject,
+  ) {
+    renderObject
+      ..factor = factor
+      ..opacity = opacity
+      ..scale = scale
+      ..translateY = translateY
+      ..animating = animating;
+  }
+}
+
+class _RenderSliverIosFold extends RenderProxySliver {
+  _RenderSliverIosFold(
+    this._factor,
+    this._opacity,
+    this._scale,
+    this._translateY,
+    this._animating,
+  );
+
+  double _factor;
+  double get factor => _factor;
+  set factor(double value) {
+    if (_factor == value) return;
+    _factor = value;
+    markNeedsLayout();
+  }
+
+  double _opacity;
+  double get opacity => _opacity;
+  set opacity(double value) {
+    if (_opacity == value) return;
+    _opacity = value;
+    markNeedsPaint();
+  }
+
+  double _scale;
+  double get scale => _scale;
+  set scale(double value) {
+    if (_scale == value) return;
+    _scale = value;
+    markNeedsPaint();
+  }
+
+  double _translateY;
+  double get translateY => _translateY;
+  set translateY(double value) {
+    if (_translateY == value) return;
+    _translateY = value;
+    markNeedsPaint();
+  }
+
+  bool _animating;
+  bool get animating => _animating;
+  set animating(bool value) {
+    if (_animating == value) return;
+    _animating = value;
+    markNeedsLayout();
+  }
+
+  final LayerHandle<ClipRectLayer> _clipLayer = LayerHandle<ClipRectLayer>();
+  final LayerHandle<OpacityLayer> _opacityLayer = LayerHandle<OpacityLayer>();
+  final LayerHandle<TransformLayer> _transformLayer =
+      LayerHandle<TransformLayer>();
+
+  @override
+  bool get alwaysNeedsCompositing =>
+      child != null && (_animating || _factor < 0.999);
+
+  @override
+  void performLayout() {
+    if (child == null || (!_animating && _factor <= 0.001)) {
+      geometry = SliverGeometry.zero;
+      return;
+    }
+    child!.layout(constraints, parentUsesSize: true);
+    final cg = child!.geometry!;
+    if (!_animating && _factor >= 0.999) {
+      geometry = cg;
+      return;
+    }
+    final f = _factor.clamp(0.0, 1.0);
+    final scrollExtent = cg.scrollExtent * f;
+    final maxPaintExtent = cg.maxPaintExtent * f;
+    final paintExtent = math.min(
+      cg.paintExtent * f,
+      math.min(maxPaintExtent, constraints.remainingPaintExtent),
+    );
+    final layoutExtent = math.min(cg.layoutExtent * f, paintExtent);
+    final cacheExtent = math.min(
+      cg.cacheExtent * f,
+      constraints.remainingCacheExtent,
+    );
+    geometry = SliverGeometry(
+      scrollExtent: scrollExtent,
+      paintExtent: paintExtent,
+      layoutExtent: layoutExtent,
+      maxPaintExtent: maxPaintExtent,
+      paintOrigin: cg.paintOrigin,
+      hitTestExtent: 0.0,
+      visible: paintExtent > 0.0 && _opacity > 0.0,
+      hasVisualOverflow: true,
+      cacheExtent: cacheExtent,
+    );
+  }
+
+  @override
+  bool hitTestChildren(
+    SliverHitTestResult result, {
+    required double mainAxisPosition,
+    required double crossAxisPosition,
+  }) {
+    if (_animating || _factor <= 0.001) return false;
+    return super.hitTestChildren(
+      result,
+      mainAxisPosition: mainAxisPosition,
+      crossAxisPosition: crossAxisPosition,
+    );
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (child == null || geometry == null || !geometry!.visible) {
+      _clipLayer.layer = null;
+      _opacityLayer.layer = null;
+      _transformLayer.layer = null;
+      return;
+    }
+    if (!_animating && _factor >= 0.999) {
+      _clipLayer.layer = null;
+      _opacityLayer.layer = null;
+      _transformLayer.layer = null;
+      context.paintChild(child!, offset);
+      return;
+    }
+    final clipRect = Rect.fromLTWH(
+      0,
+      0,
+      constraints.crossAxisExtent,
+      geometry!.paintExtent,
+    );
+    final alpha = (_opacity * 255).round().clamp(0, 255);
+    if (alpha == 0 || clipRect.isEmpty) {
+      _clipLayer.layer = null;
+      _opacityLayer.layer = null;
+      _transformLayer.layer = null;
+      return;
+    }
+    final halfW = constraints.crossAxisExtent / 2;
+    final transform = Matrix4.translationValues(halfW, _translateY, 0.0)
+      ..multiply(Matrix4.diagonal3Values(_scale, _scale, 1.0))
+      ..multiply(Matrix4.translationValues(-halfW, 0.0, 0.0));
+    _clipLayer.layer = context.pushClipRect(
+      needsCompositing,
+      offset,
+      clipRect,
+      (context, offset) {
+        _opacityLayer.layer = context.pushOpacity(
+          offset,
+          alpha,
+          (context, offset) {
+            _transformLayer.layer = context.pushTransform(
+              needsCompositing,
+              offset,
+              transform,
+              (context, offset) => context.paintChild(child!, offset),
+              oldLayer: _transformLayer.layer,
+            );
+          },
+          oldLayer: _opacityLayer.layer,
+        );
+      },
+      oldLayer: _clipLayer.layer,
+    );
+  }
+
+  @override
+  void dispose() {
+    _clipLayer.layer = null;
+    _opacityLayer.layer = null;
+    _transformLayer.layer = null;
+    super.dispose();
+  }
+}
+
+/// iOS-style spring-driven disclosure chevron that rotates smoothly between
+/// collapsed (pointing right `>`) and expanded (pointing down `v`).
+class IosDisclosureChevron extends StatefulWidget {
+  final bool open;
+  final Color color;
+  final double size;
+
+  const IosDisclosureChevron({
+    required this.open,
+    required this.color,
+    this.size = 18,
+    super.key,
+  });
+
+  @override
+  State<IosDisclosureChevron> createState() => _IosDisclosureChevronState();
+}
+
+class _IosDisclosureChevronState extends State<IosDisclosureChevron>
+    with SingleTickerProviderStateMixin {
+  static const _spring = SpringDescription(
+    mass: 1.0,
+    stiffness: 340.0,
+    damping: 26.0,
+  );
+  static const _tolerance = Tolerance(distance: 1e-3, velocity: 1e-3);
+
+  late final AnimationController _controller = AnimationController.unbounded(
+    vsync: this,
+    value: widget.open ? 1.0 : 0.0,
+  );
+
+  @override
+  void didUpdateWidget(covariant IosDisclosureChevron oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.open != widget.open) {
+      final target = widget.open ? 1.0 : 0.0;
+      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+        _controller.value = target;
+      } else {
+        _controller.animateWith(
+          SpringSimulation(
+            _spring,
+            _controller.value,
+            target,
+            _controller.velocity,
+            tolerance: _tolerance,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    child: Icon(
+      Icons.chevron_right_rounded,
+      color: widget.color,
+      size: widget.size,
+    ),
+    builder: (context, child) => Transform.rotate(
+      angle: _controller.value * (math.pi / 2),
+      child: child,
+    ),
+  );
+}
+
 /// Material Motion shared-axis page route for smooth navigation transitions.
 Route<T> sharedAxisRoute<T>(
   Widget page, {
@@ -692,8 +1156,8 @@ class _LiquidTabBarState extends State<LiquidTabBar>
               child: RepaintBoundary(
                 child: BackdropFilter(
                   filter: ImageFilter.blur(
-                    sigmaX: 28,
-                    sigmaY: 28,
+                    sigmaX: 12,
+                    sigmaY: 12,
                     tileMode: TileMode.clamp,
                   ),
                   child: DecoratedBox(
@@ -706,12 +1170,12 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                       ),
                       border: Border.all(color: p.navBorder, width: 0.75),
                     ),
-                    // Crisp inner pure-white top hairline for clean glass depth
+                    // Subtle inner hairline for clean transparent glass edge
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.72),
+                          color: Colors.white.withValues(alpha: 0.35),
                           width: 0.8,
                         ),
                       ),
@@ -907,7 +1371,7 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                                   p.navIndicatorTop.withValues(
                                                     alpha: lerpDouble(
                                                       p.navIndicatorTop.a,
-                                                      0.92,
+                                                      0.55,
                                                       lift,
                                                     )!,
                                                   ),
@@ -917,7 +1381,7 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                                           p
                                                               .navIndicatorBottom
                                                               .a,
-                                                          0.68,
+                                                          0.36,
                                                           lift,
                                                         )!,
                                                       ),
@@ -971,15 +1435,15 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                                   colors: [
                                                     Colors.white.withValues(
                                                       alpha: lerpDouble(
-                                                        0.55,
-                                                        0.85,
+                                                        0.28,
+                                                        0.48,
                                                         lift,
                                                       )!,
                                                     ),
                                                     Colors.white.withValues(
                                                       alpha: lerpDouble(
-                                                        0.12,
-                                                        0.22,
+                                                        0.06,
+                                                        0.14,
                                                         lift,
                                                       )!,
                                                     ),

@@ -55,37 +55,36 @@ class ApplicationsTab extends ConsumerWidget {
       onEdit: () => onEdit(old: a),
       onOpenTimeline: () => onOpenTimeline(a),
     );
-    // Keep the size animation for short groups without laying out long lists.
+    // Keep iOS spring folding for both short groups and lazy long lists.
     if (rows.length <= 8) {
       yield SliverToBoxAdapter(
-        key: ValueKey(name),
-        child: Collapsible(
+        key: ValueKey('stage-box-$name'),
+        child: IosCollapsible(
           open: open,
-          child: open ? group(rows.map(card).toList()) : const SizedBox.shrink(),
+          child: group(rows.map(card).toList()),
         ),
       );
-    } else if (open) {
-      yield DecoratedSliver(
-        key: ValueKey(name),
-        decoration: glassDecoration(context),
-        sliver: SliverList.builder(
+    } else {
+      yield SliverIosCollapsible(
+        key: ValueKey('stage-sliver-$name'),
+        open: open,
+        sliver: virtualGlassSliver(
+          context: context,
           itemCount: rows.length,
-          itemBuilder: (context, index) => Material(
-            type: MaterialType.transparency,
-            child: Column(
-              children: [
-                if (index > 0)
-                  Divider(
-                    indent: 68,
-                    endIndent: 16,
-                    height: 1,
-                    thickness: 0.7,
-                    color: paletteOf(context).divider,
-                  ),
-                card(rows[index]),
-              ],
+          dividerIndent: 68,
+          dividerEndIndent: 16,
+          prototypeItem: ApplicationRecordTile(
+            application: Application(
+              '公司名称',
+              '岗位名称',
+              '城市',
+              batches.first,
+              [event('面试中', '二面', '刚刚')],
             ),
+            onEdit: () {},
+            onOpenTimeline: () {},
           ),
+          itemBuilder: (context, index) => card(rows[index]),
         ),
       );
     }
@@ -122,6 +121,7 @@ class ApplicationsTab extends ConsumerWidget {
 
     return CustomScrollView(
       key: const PageStorageKey('board'),
+      scrollCacheExtent: const ScrollCacheExtent.pixels(480),
       slivers: [
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 128),

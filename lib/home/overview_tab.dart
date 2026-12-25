@@ -3,12 +3,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../countdown.dart';
 import '../glass.dart';
+import '../haptics.dart';
 import '../model.dart';
 import '../motion.dart';
 import '../update_widgets.dart';
 import 'record_card.dart';
 
-class OverviewTab extends ConsumerWidget {
+const _overviewRecentOpenKey = 'ui.overview.recentOpen';
+
+class OverviewTab extends ConsumerStatefulWidget {
   final List<Application> all;
   final Widget batchButton;
   final ValueChanged<int> onSelectTab;
@@ -25,8 +28,25 @@ class OverviewTab extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<OverviewTab> createState() => _OverviewTabState();
+}
+
+class _OverviewTabState extends ConsumerState<OverviewTab> {
+  late bool _recentOpen =
+      ref.read(storage)?.getBool(_overviewRecentOpenKey) ?? true;
+
+  void _toggleRecent() {
+    Haptics.tap();
+    final next = !_recentOpen;
+    setState(() => _recentOpen = next);
+    ref.read(storage)?.setBool(_overviewRecentOpenKey, next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final p = paletteOf(context);
+    final all = widget.all;
+    final recent = all.take(3).toList(growable: false);
     final delivered = all.where((a) => a.stage != '待投递').length;
     final interviews = all.where((a) => a.stage.startsWith('面试')).length;
     final offers = all.where((a) => a.stage == 'Offer').length;
@@ -39,7 +59,7 @@ class OverviewTab extends ConsumerWidget {
         child: Glass(
           InkWell(
             borderRadius: BorderRadius.circular(18),
-            onTap: () => onSelectTab(1),
+            onTap: () => widget.onSelectTab(1),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
               child: Column(
@@ -95,7 +115,7 @@ class OverviewTab extends ConsumerWidget {
       key: const PageStorageKey('dashboard'),
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
       children: [
-        heading('概览', action: batchButton),
+        heading('概览', action: widget.batchButton),
         const UpdateBanner(),
         Padding(
           padding: const EdgeInsets.only(top: 4, bottom: 8),
@@ -122,7 +142,7 @@ class OverviewTab extends ConsumerWidget {
             onTap: () {
               final first = upcoming.first;
               if (first.application != null) {
-                onOpenTimeline(first.application!);
+                widget.onOpenTimeline(first.application!);
               } else if (first.custom != null) {
                 showCountdownEditor(context, ref, existing: first.custom);
               }
@@ -143,7 +163,7 @@ class OverviewTab extends ConsumerWidget {
                   item: item,
                   onTap: () {
                     if (item.application != null) {
-                      onOpenTimeline(item.application!);
+                      widget.onOpenTimeline(item.application!);
                     } else if (item.custom != null) {
                       showCountdownEditor(context, ref, existing: item.custom);
                     }
@@ -198,32 +218,102 @@ class OverviewTab extends ConsumerWidget {
             ),
             radius: 18,
           ).enter(index: 1),
-        section(
-          '最近申请',
-          trailing: TextButton(
-            onPressed: () => onSelectTab(1),
-            child: Text('全部', style: TextStyle(color: p.textSecondary)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(0, 18, 0, 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  key: const ValueKey('overview-recent-toggle'),
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: _toggleRecent,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 6,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '最近申请',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.2,
+                            color: p.textSecondary,
+                            fontFeatures: const [
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        IosDisclosureChevron(
+                          open: _recentOpen,
+                          color: p.textTertiary,
+                          size: 18,
+                        ),
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeInCubic,
+                          transitionBuilder: (child, anim) => FadeTransition(
+                            opacity: anim,
+                            child: ScaleTransition(
+                              scale: Tween<double>(
+                                begin: 0.86,
+                                end: 1.0,
+                              ).animate(anim),
+                              child: child,
+                            ),
+                          ),
+                          child: !_recentOpen && recent.isNotEmpty
+                              ? Padding(
+                                  key: const ValueKey('collapsed-count'),
+                                  padding: const EdgeInsets.only(left: 6),
+                                  child: MiniTag('${recent.length} 条'),
+                                )
+                              : const SizedBox.shrink(
+                                  key: ValueKey('expanded-empty'),
+                                ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () => widget.onSelectTab(1),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text('全部', style: TextStyle(color: p.textSecondary)),
+              ),
+            ],
           ),
         ),
-        if (all.isEmpty)
-          Glass(
-            Padding(
-              padding: const EdgeInsets.all(18),
-              child: Text(
-                '添加第一条申请，开始整理求职进度。',
-                style: TextStyle(color: p.textSecondary),
-              ),
-            ),
-          )
-        else
-          group([
-            for (final a in all.take(3))
-              ApplicationRecordTile(
-                application: a,
-                onEdit: () => onEdit(old: a),
-                onOpenTimeline: () => onOpenTimeline(a),
-              ),
-          ]).enter(index: 3),
+        IosCollapsible(
+          open: _recentOpen,
+          child: recent.isEmpty
+              ? Glass(
+                  Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Text(
+                      '添加第一条申请，开始整理求职进度。',
+                      style: TextStyle(color: p.textSecondary),
+                    ),
+                  ),
+                )
+              : group([
+                  for (final a in recent)
+                    ApplicationRecordTile(
+                      application: a,
+                      onEdit: () => widget.onEdit(old: a),
+                      onOpenTimeline: () => widget.onOpenTimeline(a),
+                    ),
+                ]),
+        ).enter(index: 3),
       ],
     );
   }

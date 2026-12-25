@@ -649,62 +649,76 @@ class _NewsState extends ConsumerState<NewsPage> {
           url: sources[n.$1] ?? '',
         ),
     ];
-    final filtered = allNews.where(
-      (e) =>
-          e.title.toLowerCase().contains(q.toLowerCase()) ||
-          e.company.toLowerCase().contains(q.toLowerCase()),
-    );
-    return PageBody('招聘公告', [
-      findBox('搜索招聘公告', (v) => setState(() => q = v.trim())),
-      section('最新发布', dotColor: p.stageWritten),
-      group([
-        if (filtered.isEmpty)
-          ListTile(
-            title: Text(
-              allNews.isEmpty ? '暂无招聘公告' : '暂无匹配公告',
-              style: TextStyle(color: p.textSecondary),
-            ),
-          ),
-        for (final n in filtered)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: ListTile(
-              leading: Logo(n.company),
+    final filtered = allNews
+        .where(
+          (e) =>
+              e.title.toLowerCase().contains(q.toLowerCase()) ||
+              e.company.toLowerCase().contains(q.toLowerCase()),
+        )
+        .toList(growable: false);
+    return SliverPageBody('招聘公告', [
+      SliverToBoxAdapter(
+        child: findBox('搜索招聘公告', (v) => setState(() => q = v.trim())),
+      ),
+      SliverToBoxAdapter(child: section('最新发布', dotColor: p.stageWritten)),
+      if (filtered.isEmpty)
+        SliverToBoxAdapter(
+          child: group([
+            ListTile(
               title: Text(
-                n.title,
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: p.textPrimary,
+                allNews.isEmpty ? '暂无招聘公告' : '暂无匹配公告',
+                style: TextStyle(color: p.textSecondary),
+              ),
+            ),
+          ]),
+        )
+      else
+        virtualGlassSliver(
+          context: context,
+          itemCount: filtered.length,
+          itemBuilder: (context, index) {
+            final n = filtered[index];
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: ListTile(
+                leading: Logo(n.company),
+                title: Text(
+                  n.title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: p.textPrimary,
+                  ),
+                ),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (n.summary.isNotEmpty)
+                      Text(n.summary, style: TextStyle(color: p.textSecondary)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 12,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (n.date.isNotEmpty)
+                          Text(n.date, style: TextStyle(color: p.textTertiary)),
+                        if ((n.url.isNotEmpty ? n.url : sources[n.company]) !=
+                            null)
+                          pill(
+                            '查看原文 ↗',
+                            () => openSite(
+                              context,
+                              n.url.isNotEmpty ? n.url : sources[n.company]!,
+                            ),
+                            selected: true,
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (n.summary.isNotEmpty)
-                    Text(n.summary, style: TextStyle(color: p.textSecondary)),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 12,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      if (n.date.isNotEmpty)
-                        Text(n.date, style: TextStyle(color: p.textTertiary)),
-                      if ((n.url.isNotEmpty ? n.url : sources[n.company]) != null)
-                        pill(
-                          '查看原文 ↗',
-                          () => openSite(
-                            context,
-                            n.url.isNotEmpty ? n.url : sources[n.company]!,
-                          ),
-                          selected: true,
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-      ]),
+            );
+          },
+        ),
     ], subtitle: '招聘信息请以官网为准');
   }
 }
@@ -722,72 +736,122 @@ class _FavoritesState extends ConsumerState<Favorites> {
   @override
   Widget build(BuildContext context) {
     final p = paletteOf(context);
-    final activeJobs = {...jobs, ...ref.watch(catalog).jobs};
-    final list = widget.saved.where(
-      (j) => (j.$1 + j.$2).toLowerCase().contains(q),
-    );
-    return PageBody('我的收藏', [
-      findBox('搜索公司或岗位', (v) => setState(() => q = v.trim().toLowerCase())),
-      if (list.isEmpty) ...[
-        heroArt(Icons.bookmark_outline),
-        Center(
-          child: Text(
-            '暂无匹配的收藏',
-            style: TextStyle(color: p.textSecondary),
+    final cat = ref.watch(catalog);
+    final activeJobs = {...jobs, ...cat.jobs};
+    final list = widget.saved
+        .where((j) => (j.$1 + j.$2).toLowerCase().contains(q))
+        .toList(growable: false);
+    final activeList = list
+        .where((j) => activeJobs.contains(j))
+        .toList(growable: false);
+    final expiredList = list
+        .where((j) => !activeJobs.contains(j))
+        .toList(growable: false);
+
+    Widget buildFavoriteSliver(List<Job> items, {required bool expired}) =>
+        virtualGlassSliver(
+          context: context,
+          itemCount: items.length,
+          prototypeItem: ListTile(
+            leading: const Logo('公司'),
+            title: Text(
+              '岗位名称',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: p.textPrimary,
+              ),
+            ),
+            subtitle: Text(
+              '公司 · 城市 · 类型',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: p.textSecondary, fontSize: 12.5),
+            ),
+            trailing: const SizedBox(width: 48, height: 48),
+          ),
+          itemBuilder: (context, index) {
+            final j = items[index];
+            final detail = cat.detailFor(j);
+            return ListTile(
+              leading: Logo(
+                j.$1,
+                source: detail?.platform ?? detail?.source ?? '',
+              ),
+              title: Text(
+                j.$2,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: p.textPrimary,
+                ),
+              ),
+              subtitle: Text(
+                '${j.$1} · ${j.$3} · ${j.$4}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: p.textSecondary, fontSize: 12.5),
+              ),
+              trailing: IconButton(
+                tooltip: '取消收藏',
+                icon: Icon(Icons.bookmark_rounded, color: p.accent),
+                onPressed: () {
+                  Haptics.tap();
+                  setState(() => widget.toggle(j));
+                },
+              ),
+              onTap: expired
+                  ? null
+                  : () async {
+                      final action = await context.pushJob(j);
+                      if (context.mounted && action != null) {
+                        Navigator.pop(context, (j, action));
+                      }
+                    },
+            );
+          },
+        );
+
+    return SliverPageBody('我的收藏', [
+      SliverToBoxAdapter(
+        child: findBox(
+          '搜索公司或岗位',
+          (v) => setState(() => q = v.trim().toLowerCase()),
+        ),
+      ),
+      if (list.isEmpty)
+        SliverToBoxAdapter(
+          child: Column(
+            children: [
+              heroArt(Icons.bookmark_outline),
+              Center(
+                child: Text(
+                  '暂无匹配的收藏',
+                  style: TextStyle(color: p.textSecondary),
+                ),
+              ),
+            ],
           ),
         ),
+      if (activeList.isNotEmpty) ...[
+        SliverToBoxAdapter(child: section('可投递', dotColor: p.stageOffer)),
+        buildFavoriteSliver(activeList, expired: false),
       ],
-      for (final expired in [false, true])
-        if (list.any((j) => !activeJobs.contains(j) == expired)) ...[
-          section(
-            expired ? '已截止' : '可投递',
-            dotColor: expired ? p.stageEnded : p.stageOffer,
+      if (expiredList.isNotEmpty) ...[
+        SliverToBoxAdapter(child: section('已截止', dotColor: p.stageEnded)),
+        buildFavoriteSliver(expiredList, expired: true),
+      ],
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: Center(
+            child: Text(
+              '收藏不会自动加入待投递。',
+              style: TextStyle(color: p.textTertiary, fontSize: 12.5),
+            ),
           ),
-          group([
-            for (final j in list.where((j) => !activeJobs.contains(j) == expired))
-              ListTile(
-                leading: Logo(
-                  j.$1,
-                  source: () {
-                    final d = ref.watch(catalog).detailFor(j);
-                    return d?.platform ?? d?.source ?? '';
-                  }(),
-                ),
-                title: Text(
-                  j.$2,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: p.textPrimary,
-                  ),
-                ),
-                subtitle: Text(
-                  '${j.$1} · ${j.$3} · ${j.$4}',
-                  style: TextStyle(color: p.textSecondary, fontSize: 12.5),
-                ),
-                trailing: IconButton(
-                  tooltip: '取消收藏',
-                  icon: Icon(Icons.bookmark_rounded, color: p.accent),
-                  onPressed: () {
-                    Haptics.tap();
-                    setState(() => widget.toggle(j));
-                  },
-                ),
-                onTap: expired
-                    ? null
-                    : () async {
-                        final action = await context.pushJob(j);
-                        if (context.mounted && action != null) {
-                          Navigator.pop(context, (j, action));
-                        }
-                      },
-              ),
-          ]),
-        ],
-      gap,
-      Center(
-        child: Text(
-          '收藏不会自动加入待投递。',
-          style: TextStyle(color: p.textTertiary, fontSize: 12.5),
         ),
       ),
     ]);
