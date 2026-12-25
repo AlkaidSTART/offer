@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' show pi;
 
-import 'package:animations/animations.dart';
 import 'package:confetti/confetti.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,6 +32,9 @@ class Home extends ConsumerStatefulWidget {
 class _HomeState extends ConsumerState<Home> {
   late int tab = widget.routeTab?.index ?? 0;
   int prevTab = 0;
+  late final PageController _pageController = PageController(initialPage: tab);
+  bool _scrubbingNav = false;
+  bool _animatingTab = false;
   String batch = batches.first,
       stage = '全部',
       city = '城市',
@@ -119,6 +121,9 @@ class _HomeState extends ConsumerState<Home> {
     if (nextTab != null && nextTab != tab) {
       prevTab = tab;
       tab = nextTab;
+      if (!_scrubbingNav) {
+        _scrollToTab(nextTab);
+      }
     }
   }
 
@@ -126,6 +131,7 @@ class _HomeState extends ConsumerState<Home> {
   void dispose() {
     confettiTimer?.cancel();
     _updatePromptTimer?.cancel();
+    _pageController.dispose();
     dragging.dispose();
     confetti.dispose();
     for (final s in searches) {
@@ -134,9 +140,60 @@ class _HomeState extends ConsumerState<Home> {
     super.dispose();
   }
 
+  Future<void> _scrollToTab(int i) async {
+    if (!_pageController.hasClients) return;
+    final current = _pageController.page ?? tab.toDouble();
+    if ((current - i).abs() < 0.005) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _pageController.jumpToPage(i);
+      return;
+    }
+    _animatingTab = true;
+    try {
+      await _pageController.animateToPage(
+        i,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+      );
+    } finally {
+      _animatingTab = false;
+    }
+  }
+
+  void _onNavScrubStart() {
+    _scrubbingNav = true;
+  }
+
+  void _onNavScrub(double pos) {
+    if (!_pageController.hasClients) return;
+    final position = _pageController.position;
+    final viewport = position.viewportDimension;
+    if (viewport <= 0) return;
+    final targetOffset = (pos.clamp(0.0, AppTab.values.length - 1.0) * viewport)
+        .clamp(position.minScrollExtent, position.maxScrollExtent);
+    _pageController.jumpTo(targetOffset);
+  }
+
+  Future<void> _onNavScrubEnd(int target) async {
+    _scrubbingNav = false;
+    await _scrollToTab(target);
+    if (!mounted) return;
+    if (target != tab) {
+      if (widget.routeTab != null) {
+        context.goTab(AppTab.values[target]);
+      } else {
+        setState(() {
+          prevTab = tab;
+          tab = target;
+        });
+      }
+    }
+  }
+
   void selectTab(int i) {
     if (i == tab) return;
     Haptics.tap();
+    _scrollToTab(i);
     if (widget.routeTab != null) {
       context.goTab(AppTab.values[i]);
       return;
@@ -491,6 +548,10 @@ class _HomeState extends ConsumerState<Home> {
               key: const ValueKey('nav-bar'),
               index: tab,
               onChanged: selectTab,
+              pageController: _pageController,
+              onScrubStart: _onNavScrubStart,
+              onScrub: _onNavScrub,
+              onScrubEnd: _onNavScrubEnd,
               accent: p.accentSoft,
               ink: p.accentInk,
               activeTint: p.accent,
@@ -545,24 +606,17 @@ class _HomeState extends ConsumerState<Home> {
       },
     );
     final hasUpdate = ref.watch(appUpdateProvider.select((u) => u.hasUpdate));
-    if (tab == 1 || tab == 3) {
-      ref.watch(settings.select((s) => s['groups']));
-    }
-    if (tab == 3) {
-      ref.watch(settings.select((s) => (s['batches'], s['past'])));
-    }
+    ref.watch(settings.select((s) => (s['groups'], s['batches'], s['past'])));
     final p = paletteOf(context);
-    final list = tab == 2
-        ? const <Application>[]
-        : ref
-              .watch(board)
-              .where(
-                (a) =>
-                    a.visible &&
-                    !a.archived &&
-                    (batch == '全部批次' || a.batch == batch),
-              )
-              .toList();
+    final list = ref
+        .watch(board)
+        .where(
+          (a) =>
+              a.visible &&
+              !a.archived &&
+              (batch == '全部批次' || a.batch == batch),
+        )
+        .toList();
     final showQuickAdd =
         tab == 1 && MediaQuery.viewInsetsOf(context).bottom == 0;
 
@@ -573,84 +627,85 @@ class _HomeState extends ConsumerState<Home> {
           if (widget.shellChild != null)
             Positioned.fill(child: Offstage(child: widget.shellChild!)),
           Positioned.fill(
-            child: PageTransitionSwitcher(
-              duration: const Duration(milliseconds: 280),
-              reverse: tab < prevTab,
-              transitionBuilder:
-                  (child, primaryAnimation, secondaryAnimation) =>
-                      SharedAxisTransition(
-                        animation: primaryAnimation,
-                        secondaryAnimation: secondaryAnimation,
-                        transitionType: SharedAxisTransitionType.horizontal,
-                        fillColor: Colors.transparent,
-                        child: child,
-                      ),
-              child: KeyedSubtree(
-                key: ValueKey(tab),
-                child: switch (tab) {
-                  0 => OverviewTab(
-                    all: list,
-                    batchButton: batchButton(),
-                    onSelectTab: selectTab,
-                    onEdit: edit,
-                    onOpenTimeline: openTimeline,
-                  ),
-                  1 => ApplicationsTab(
-                    all: list,
-                    searchQuery: searches.first.text,
-                    stage: stage,
-                    boardType: boardType,
-                    closed: closed,
-                    groups: groups,
-                    dragging: dragging,
-                    batchButton: batchButton(),
-                    searchField: search(0),
-                    onStageChanged: (s) => setState(() {
-                      stage = s;
-                      closed.remove(s);
-                    }),
-                    onBoardTypeChanged: (t) => setState(() => boardType = t),
-                    onToggleClosed: (s) => setState(() {
-                      if (!closed.remove(s)) closed.add(s);
-                    }),
-                    onEdit: edit,
-                    onOpenTimeline: openTimeline,
-                    onSelectTab: selectTab,
-                  ),
-                  2 => DiscoveryTab(
-                    searchQuery: searches[1].text,
-                    recommended: recommended,
-                    city: city,
-                    kind: kind,
-                    platform: platform,
-                    saved: saved,
-                    searchField: search(1),
-                    onRecommendedChanged: (v) =>
-                        setState(() => recommended = v),
-                    onCityChanged: (c) => setState(() => city = c),
-                    onKindChanged: (k) => setState(() => kind = k),
-                    onPlatformChanged: (p) => setState(() => platform = p),
-                    onBookmark: bookmark,
-                    favoriteButton: favoriteButton,
-                    onShowJob: showJob,
-                    onEdit: edit,
-                  ),
-                  _ => ManagementTab(
-                    list: list,
-                    batch: batch,
-                    groups: groups,
-                    activeBatches: active,
-                    batchButton: batchButton(),
-                    onEdit: edit,
-                    onOpenTimeline: openTimeline,
-                    onBatchChanged: (next) {
-                      setState(() => batch = next);
-                      ref.read(settings.notifier).put('current', next);
-                    },
-                    onShowWelcome: () => context.goWelcome(),
-                  ),
-                },
-              ),
+            child: PageView(
+              controller: _pageController,
+              physics: const BouncingScrollPhysics(),
+              onPageChanged: (i) {
+                if (_scrubbingNav || _animatingTab) return;
+                if (i != tab) {
+                  Haptics.tick();
+                  if (widget.routeTab != null) {
+                    context.goTab(AppTab.values[i]);
+                  } else {
+                    setState(() {
+                      prevTab = tab;
+                      tab = i;
+                    });
+                  }
+                }
+              },
+              children: [
+                OverviewTab(
+                  all: list,
+                  batchButton: batchButton(),
+                  onSelectTab: selectTab,
+                  onEdit: edit,
+                  onOpenTimeline: openTimeline,
+                ),
+                ApplicationsTab(
+                  all: list,
+                  searchQuery: searches.first.text,
+                  stage: stage,
+                  boardType: boardType,
+                  closed: closed,
+                  groups: groups,
+                  dragging: dragging,
+                  batchButton: batchButton(),
+                  searchField: search(0),
+                  onStageChanged: (s) => setState(() {
+                    stage = s;
+                    closed.remove(s);
+                  }),
+                  onBoardTypeChanged: (t) => setState(() => boardType = t),
+                  onToggleClosed: (s) => setState(() {
+                    if (!closed.remove(s)) closed.add(s);
+                  }),
+                  onEdit: edit,
+                  onOpenTimeline: openTimeline,
+                  onSelectTab: selectTab,
+                ),
+                DiscoveryTab(
+                  searchQuery: searches[1].text,
+                  recommended: recommended,
+                  city: city,
+                  kind: kind,
+                  platform: platform,
+                  saved: saved,
+                  searchField: search(1),
+                  onRecommendedChanged: (v) => setState(() => recommended = v),
+                  onCityChanged: (c) => setState(() => city = c),
+                  onKindChanged: (k) => setState(() => kind = k),
+                  onPlatformChanged: (p) => setState(() => platform = p),
+                  onBookmark: bookmark,
+                  favoriteButton: favoriteButton,
+                  onShowJob: showJob,
+                  onEdit: edit,
+                ),
+                ManagementTab(
+                  list: list,
+                  batch: batch,
+                  groups: groups,
+                  activeBatches: active,
+                  batchButton: batchButton(),
+                  onEdit: edit,
+                  onOpenTimeline: openTimeline,
+                  onBatchChanged: (next) {
+                    setState(() => batch = next);
+                    ref.read(settings.notifier).put('current', next);
+                  },
+                  onShowWelcome: () => context.goWelcome(),
+                ),
+              ],
             ),
           ),
           if (celebrationText != null) _buildCelebrationOverlay(p),
@@ -668,16 +723,18 @@ class _HomeState extends ConsumerState<Home> {
               left: 0,
               right: 0,
               bottom: 0,
-              height: 98,
+              height: 84,
               child: IgnorePointer(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
+                      stops: const [0.0, 0.6, 1.0],
                       colors: [
                         p.bg.withValues(alpha: 0),
-                        p.bg.withValues(alpha: 0.92),
+                        p.bg.withValues(alpha: 0.24),
+                        p.bg.withValues(alpha: 0.68),
                       ],
                     ),
                   ),

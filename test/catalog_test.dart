@@ -284,4 +284,150 @@ void main() {
     expect(find.text('客户端开发工程师'), findsOneWidget);
     expect(find.text('前端开发工程师'), findsOneWidget);
   });
+
+  test('v2 manifest fetches only selected category shards and lazy-loads details', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final base = defaultCatalogMirrors.first;
+
+    final adapter = _FakeAdapter({
+      '$base/manifest.json': jsonEncode({
+        'schemaVersion': 2,
+        'version': '2026.12.25.0800',
+        'generatedAt': '2026-12-25T00:00:00Z',
+        'totalJobs': 2,
+        'newsFile': 'news.json',
+        'categories': [
+          {
+            'id': 'media',
+            'name': '剪辑与内容传媒',
+            'file': 'categories/media.json',
+            'count': 1,
+            'sha256': 'sha-media-1',
+          },
+          {
+            'id': 'backend',
+            'name': '后端开发',
+            'file': 'categories/backend.json',
+            'count': 1,
+            'sha256': 'sha-backend-1',
+          },
+        ],
+        'sources': [
+          {
+            'id': 'liepin',
+            'name': '猎聘',
+            'file': 'sources/liepin.json',
+            'count': 1,
+            'sha256': 'sha-src-liepin',
+          },
+        ],
+      }),
+      '$base/news.json': jsonEncode([]),
+      '$base/categories/media.json': jsonEncode([
+        {
+          'id': 'liepin:100',
+          'source': 'liepin',
+          'sourceName': '猎聘',
+          'company': '某传媒公司',
+          'role': '短视频剪辑师',
+          'city': '上海',
+          'cities': ['上海'],
+          'kind': '社招',
+          'category': '传媒',
+          'track': 'media',
+          'trackName': '剪辑与内容传媒',
+          'salary': '10-15k',
+          'url': 'https://www.liepin.com/job/100.shtml',
+          'updatedAt': today,
+          'hasDetail': true,
+        },
+      ]),
+      '$base/categories/backend.json': jsonEncode([
+        {
+          'id': 'bytedance:200',
+          'source': 'bytedance',
+          'sourceName': '字节跳动官网',
+          'company': '字节跳动',
+          'role': 'Go 后端开发工程师',
+          'city': '北京',
+          'cities': ['北京'],
+          'kind': '社招',
+          'category': '研发',
+          'track': 'backend',
+          'trackName': '后端开发',
+          'url': 'https://jobs.bytedance.com/experienced/position/200/detail',
+          'updatedAt': today,
+          'hasDetail': true,
+        },
+      ]),
+      '$base/sources/liepin.json': jsonEncode([
+        {
+          'id': 'liepin:100',
+          'source': 'liepin',
+          'sourceName': '猎聘',
+          'company': '某传媒公司',
+          'role': '短视频剪辑师',
+          'city': '上海',
+          'cities': ['上海'],
+          'kind': '社招',
+          'category': '传媒',
+          'track': 'media',
+          'trackName': '剪辑与内容传媒',
+          'salary': '10-15k',
+          'url': 'https://www.liepin.com/job/100.shtml',
+          'duties': '负责短视频剪辑与调色',
+          'requirements': '熟练使用 PR / 达芬奇',
+          'updatedAt': today,
+        },
+      ]),
+    });
+
+    final dio = Dio(BaseOptions(responseType: ResponseType.plain))
+      ..httpClientAdapter = adapter;
+
+    final container = ProviderContainer(
+      overrides: [
+        storage.overrideWithValue(prefs),
+        catalogDio.overrideWithValue(dio),
+        catalogAutoFetch.overrideWithValue(false),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    // 1. No tracks selected yet -> only manifest + news fetched, zero category shards downloaded.
+    final ok = await container.read(catalog.notifier).refresh();
+    expect(ok, isTrue);
+    expect(container.read(catalog).items, isEmpty);
+    expect(container.read(catalog).categoryCounts['media'], 1);
+    expect(
+      adapter.requested.any((u) => u.contains('categories/')),
+      isFalse,
+    );
+
+    // 2. User picks 'media' -> only categories/media.json is fetched, NOT backend.json.
+    await container.read(catalog.notifier).ensureTracks({'media'});
+    expect(container.read(catalog).items, hasLength(1));
+    expect(container.read(catalog).items.first.role, '短视频剪辑师');
+    expect(
+      adapter.requested.any((u) => u.contains('categories/media.json')),
+      isTrue,
+    );
+    expect(
+      adapter.requested.any((u) => u.contains('categories/backend.json')),
+      isFalse,
+    );
+    expect(container.read(catalog).items.first.needsDetailFetch, isTrue);
+
+    // 3. Open job detail -> lazy-loads sources/liepin.json and merges duties/requirements.
+    final loaded = await container
+        .read(catalog.notifier)
+        .ensureDetail(container.read(catalog).items.first);
+    expect(loaded, isTrue);
+    final updated = container.read(catalog).items.first;
+    expect(updated.duties, '负责短视频剪辑与调色');
+    expect(updated.requirements, '熟练使用 PR / 达芬奇');
+    expect(updated.needsDetailFetch, isFalse);
+  });
 }

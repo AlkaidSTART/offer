@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -66,10 +68,27 @@ class DiscoveryTab extends ConsumerWidget {
     final allJobs = cat.jobs.isNotEmpty ? cat.jobs : jobs;
     final allNews = cat.news;
     final q = searchQuery.trim().toLowerCase();
-    final savedPrefs = ref.watch(settings.select((s) => s['prefs']));
+    final allSettings = ref.watch(settings);
+    final savedPrefs = allSettings['prefs'];
     final Map prefs =
         savedPrefs ??
         {'技术关键词': ref.read(storage)?.getString('ui.keywords') ?? ''};
+    final selectedTracks = selectedTracksFromSettings(allSettings);
+    final needsTrackOnboarding =
+        cat.supportsCategoryShards &&
+        selectedTracks.isEmpty &&
+        cat.items.isEmpty &&
+        !cat.loading;
+
+    Future<void> saveTracksAndLoad(Set<String> nextTracks) async {
+      final nextPrefs = Map<String, dynamic>.from(prefs);
+      nextPrefs['tracks'] = nextTracks.toList();
+      await ref.read(settings.notifier).put('prefs', nextPrefs);
+      if (nextTracks.isNotEmpty) {
+        await ref.read(catalog.notifier).ensureTracks(nextTracks);
+      }
+    }
+
     final platforms = <String>{
       for (final j in allJobs)
         if ((cat.detailFor(j)?.platform ?? '').isNotEmpty)
@@ -77,14 +96,16 @@ class DiscoveryTab extends ConsumerWidget {
       if (platform != '平台') platform,
     };
     final list = allJobs
-        .where(
-          (j) =>
-              (city == '城市' || city == j.$3) &&
+        .where((j) {
+          final detail = cat.detailFor(j);
+          return (city == '城市' || city == j.$3) &&
               (kind == '类型' || kind == j.$4) &&
-              (platform == '平台' || cat.detailFor(j)?.platform == platform) &&
-              (j.$1 + j.$2).toLowerCase().contains(q) &&
-              (!recommended || matchesJob(j, prefs)),
-        )
+              (platform == '平台' || detail?.platform == platform) &&
+              (j.$1 + j.$2 + (detail?.displayTrack ?? ''))
+                  .toLowerCase()
+                  .contains(q) &&
+              (!recommended || matchesJob(j, prefs, detail: detail));
+        })
         .toList();
     if (recommended && prefs['关注公司'] != null) {
       int priority(Job j) => prefs['关注公司'].toString().contains(j.$1) ? 0 : 1;
@@ -93,6 +114,10 @@ class DiscoveryTab extends ConsumerWidget {
 
     final subtitle = cat.loading && allJobs.isEmpty
         ? '正在同步最新岗位…'
+        : needsTrackOnboarding
+        ? (cat.totalRemoteJobs > 0
+              ? '共 ${cat.totalRemoteJobs} 个在招岗位 · 先选意向按需加载'
+              : '先选求职方向，按需拉取最新岗位')
         : list.isEmpty
         ? (cat.error ?? '暂无岗位')
         : cat.generatedAt != null
@@ -157,13 +182,42 @@ class DiscoveryTab extends ConsumerWidget {
                           spacing: 8,
                           children: [
                             pill(
+                              selectedTracks.isEmpty
+                                  ? '选方向'
+                                  : '方向(${selectedTracks.length})',
+                              () async {
+                                final next = await pickJobTracks(
+                                  context,
+                                  selectedTracks,
+                                  counts: cat.categoryCounts,
+                                );
+                                if (next != null) {
+                                  await saveTracksAndLoad(next);
+                                  if (next.isNotEmpty) {
+                                    onRecommendedChanged(true);
+                                  }
+                                }
+                              },
+                              selected: selectedTracks.isNotEmpty,
+                              icon: Icons.explore_outlined,
+                            ),
+                            pill(
                               '推荐',
                               () => onRecommendedChanged(true),
                               selected: recommended,
                             ),
                             pill(
                               '全部',
-                              () => onRecommendedChanged(false),
+                              () {
+                                onRecommendedChanged(false);
+                                if (cat.supportsCategoryShards &&
+                                    cat.loadedTracks.length <
+                                        cat.categories.length) {
+                                  unawaited(
+                                    ref.read(catalog.notifier).loadAllTracks(),
+                                  );
+                                }
+                              },
                               selected: !recommended,
                             ),
                             pill(
@@ -223,7 +277,107 @@ class DiscoveryTab extends ConsumerWidget {
                     section(recommended ? '为你推荐' : '全部岗位'),
                   ],
                 ),
-                if (list.isEmpty)
+                if (needsTrackOnboarding)
+                  SliverToBoxAdapter(
+                    child: Glass(
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const IconBadge(
+                                  Icons.explore_outlined,
+                                  size: 40,
+                                  iconSize: 20,
+                                  radius: 12,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '先选你的求职方向',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                          color: p.textPrimary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '按所选方向按需拉取岗位，省流量、不刷无关职位',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: p.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final t in jobTracks)
+                                  pill(
+                                    (cat.categoryCounts[t.id] ?? 0) > 0
+                                        ? '${t.name} ${cat.categoryCounts[t.id]}'
+                                        : t.name,
+                                    () async {
+                                      Haptics.tap();
+                                      await saveTracksAndLoad({t.id});
+                                      onRecommendedChanged(true);
+                                    },
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                pill(
+                                  '多选意向方向',
+                                  () async {
+                                    final next = await pickJobTracks(
+                                      context,
+                                      selectedTracks,
+                                      counts: cat.categoryCounts,
+                                    );
+                                    if (next != null && next.isNotEmpty) {
+                                      await saveTracksAndLoad(next);
+                                      onRecommendedChanged(true);
+                                    }
+                                  },
+                                  selected: true,
+                                  icon: Icons.checklist_rounded,
+                                ),
+                                pill(
+                                  '先看全部方向',
+                                  () {
+                                    onRecommendedChanged(false);
+                                    unawaited(
+                                      ref
+                                          .read(catalog.notifier)
+                                          .loadAllTracks(),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
+                else if (list.isEmpty)
                   SliverToBoxAdapter(
                     child: Glass(
                       Padding(

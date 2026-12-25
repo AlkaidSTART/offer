@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'catalog.dart';
+import 'discovery.dart';
 import 'glass.dart';
 import 'haptics.dart';
 import 'model.dart';
@@ -16,9 +20,13 @@ class Welcome extends ConsumerStatefulWidget {
 
 class _WelcomeState extends ConsumerState<Welcome> {
   late String batch = ref.read(settings)['current'] ?? batches.first;
+  late Set<String> selectedTracks = selectedTracksFromSettings(
+    ref.read(settings),
+  );
   @override
   Widget build(BuildContext context) {
     final p = paletteOf(context);
+    final counts = ref.watch(catalog.select((c) => c.categoryCounts));
     return Surface(
       ListView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
@@ -38,7 +46,7 @@ class _WelcomeState extends ConsumerState<Welcome> {
           ).enter(index: 0, slideY: 0.06),
           const SizedBox(height: 8),
           Text(
-            '快速记录投递，清晰跟进每一轮面试与安排。',
+            '快速记录投递，按意向方向精准发现最新岗位。',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14.5,
@@ -54,6 +62,23 @@ class _WelcomeState extends ConsumerState<Welcome> {
                 final v = await context.pushBatches(batch);
                 if (mounted && v != null) setState(() => batch = v);
               }),
+              setting(
+                Icons.explore_outlined,
+                '选择意向方向',
+                selectedTracks.isEmpty
+                    ? '按需拉取对应岗位'
+                    : formatSelectedTracks(selectedTracks),
+                () async {
+                  final next = await pickJobTracks(
+                    context,
+                    selectedTracks,
+                    counts: counts,
+                  );
+                  if (mounted && next != null) {
+                    setState(() => selectedTracks = next);
+                  }
+                },
+              ),
               setting(
                 Icons.tune_rounded,
                 '设置求职偏好',
@@ -71,6 +96,16 @@ class _WelcomeState extends ConsumerState<Welcome> {
           primary('开始使用', () async {
             final store = ref.read(settings.notifier);
             await store.put('current', batch);
+            if (selectedTracks.isNotEmpty) {
+              final existingPrefs = Map<String, dynamic>.from(
+                ref.read(settings)['prefs'] ?? const {},
+              );
+              existingPrefs['tracks'] = selectedTracks.toList();
+              await store.put('prefs', existingPrefs);
+              unawaited(
+                ref.read(catalog.notifier).ensureTracks(selectedTracks),
+              );
+            }
             await store.put('started', true);
             Haptics.success();
             if (mounted) widget.finish();

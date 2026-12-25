@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -40,6 +42,160 @@ Future<void> openSite(BuildContext c, String link) async {
   if (c.mounted) notice(c, '无法打开链接');
 }
 
+Future<Set<String>?> pickJobTracks(
+  BuildContext c,
+  Set<String> initial, {
+  Map<String, int> counts = const {},
+}) {
+  final picked = Set<String>.from(initial);
+  return showModalBottomSheet<Set<String>>(
+    context: c,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (context) {
+      final p = paletteOf(context);
+      return StatefulBuilder(
+        builder: (context, setModalState) => SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.78,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 14, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '选择意向方向',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.3,
+                                color: p.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '仅按需拉取所选方向岗位，节省流量且更精准',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: p.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Haptics.tap();
+                          setModalState(() {
+                            if (picked.length == jobTracks.length) {
+                              picked.clear();
+                            } else {
+                              picked
+                                ..clear()
+                                ..addAll(jobTracks.map((t) => t.id));
+                            }
+                          });
+                        },
+                        child: Text(
+                          picked.length == jobTracks.length ? '清空' : '全选',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    children: [
+                      for (final t in jobTracks)
+                        CheckboxListTile(
+                          value: picked.contains(t.id),
+                          controlAffinity: ListTileControlAffinity.trailing,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          title: Row(
+                            children: [
+                              Text(
+                                t.name,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 15,
+                                  color: p.textPrimary,
+                                ),
+                              ),
+                              if ((counts[t.id] ?? 0) > 0) ...[
+                                const SizedBox(width: 6),
+                                MiniTag('${counts[t.id]}'),
+                              ],
+                            ],
+                          ),
+                          subtitle: Text(
+                            t.hint,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: p.textSecondary,
+                            ),
+                          ),
+                          onChanged: (checked) {
+                            Haptics.tap();
+                            setModalState(() {
+                              if (checked == true) {
+                                picked.add(t.id);
+                              } else {
+                                picked.remove(t.id);
+                              }
+                            });
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () {
+                        Haptics.success();
+                        Navigator.pop(context, Set<String>.from(picked));
+                      },
+                      child: Text(
+                        picked.isEmpty
+                            ? '清空意向'
+                            : '确认（已选 ${picked.length} 个方向）',
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+String formatSelectedTracks(Set<String> tracks) {
+  if (tracks.isEmpty) return '未选择';
+  final names = [
+    for (final t in jobTracks)
+      if (tracks.contains(t.id)) t.name,
+  ];
+  if (names.length <= 2) return names.join('、');
+  return '${names.take(2).join('、')} 等 ${names.length} 项';
+}
+
 const prefsFields = {
   '求职类型': Icons.work_outline,
   '目标城市': Icons.location_on_outlined,
@@ -64,13 +220,47 @@ class _PrefsState extends ConsumerState<PreferencesPage> {
     ref.read(settings)['prefs'] ??
         {'技术关键词': ref.read(storage)?.getString('ui.keywords') ?? ''},
   );
+  late Set<String> selectedTracks = {
+    for (final item in (values['tracks'] is List ? values['tracks'] as List : const []))
+      if (jobTrackById.containsKey(item.toString())) item.toString(),
+  };
+
   @override
   Widget build(BuildContext context) {
     final p = paletteOf(context);
+    final counts = ref.watch(catalog.select((c) => c.categoryCounts));
     return PageBody(
       '求职偏好',
       [
         group([
+          setting(
+            Icons.explore_outlined,
+            '意向方向（按需拉取）',
+            formatSelectedTracks(selectedTracks),
+            () async {
+              final next = await pickJobTracks(
+                context,
+                selectedTracks,
+                counts: counts,
+              );
+              if (mounted && next != null) {
+                setState(() => selectedTracks = next);
+              }
+            },
+          ),
+          if (selectedTracks.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final t in jobTracks)
+                    if (selectedTracks.contains(t.id))
+                      MiniTag(t.name, fg: p.accentInk, bg: p.accentSoft),
+                ],
+              ),
+            ),
           for (final f in prefsFields.entries)
             setting(
               f.value,
@@ -113,15 +303,20 @@ class _PrefsState extends ConsumerState<PreferencesPage> {
           ),
         ]),
         primary('保存', () async {
+          values['tracks'] = selectedTracks.toList();
           await ref.read(settings.notifier).put('prefs', values);
+          if (selectedTracks.isNotEmpty) {
+            unawaited(ref.read(catalog.notifier).ensureTracks(selectedTracks));
+          }
           Haptics.success();
           if (context.mounted) Navigator.pop(context, true);
         }),
       ],
-      subtitle: '仅在本机用于匹配推荐，均选填',
+      subtitle: '仅在本机用于按需拉取与匹配推荐，均选填',
       action: pill('清空', () {
         Haptics.tap();
         setState(() {
+          selectedTracks.clear();
           for (final k in prefsFields.keys) {
             values[k] = '';
           }
@@ -132,7 +327,7 @@ class _PrefsState extends ConsumerState<PreferencesPage> {
   }
 }
 
-bool matchesJob(Job j, Map prefs) {
+bool matchesJob(Job j, Map prefs, {CatalogJob? detail}) {
   bool has(String key, String text, {bool empty = true}) {
     final words = (prefs[key] ?? '')
         .toString()
@@ -143,7 +338,14 @@ bool matchesJob(Job j, Map prefs) {
     return words.isEmpty ? empty : words.any(text.toLowerCase().contains);
   }
 
-  final description = j.$2 + (j.$2.contains('设计') ? ' 设计' : ' 客户端 技术 移动端');
+  final rawTracks = prefs['tracks'];
+  if (rawTracks is List && rawTracks.isNotEmpty && detail != null && detail.track.isNotEmpty) {
+    final trackSet = rawTracks.map((e) => e.toString()).toSet();
+    if (!trackSet.contains(detail.track)) return false;
+  }
+
+  final description =
+      '${j.$2} ${detail?.displayTrack ?? ''} ${detail?.category ?? ''} ${detail?.duties ?? ''}';
   return has('目标城市', j.$3) &&
       has('求职类型', j.$4) &&
       has('岗位方向', description) &&
@@ -155,14 +357,37 @@ bool matchesJob(Job j, Map prefs) {
 
 const briefs = <String, (String, String)>{};
 
-class JobPage extends ConsumerWidget {
+class JobPage extends ConsumerStatefulWidget {
   final Job j;
   final Widget? bookmark;
   const JobPage(this.j, {super.key, this.bookmark});
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<JobPage> createState() => _JobPageState();
+}
+
+class _JobPageState extends ConsumerState<JobPage> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      if (!mounted) return;
+      final detail = ref.read(catalog).detailFor(widget.j);
+      if (detail != null && detail.needsDetailFetch) {
+        ref.read(catalog.notifier).ensureDetail(detail);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final j = widget.j;
     final p = paletteOf(context);
-    final detail = ref.watch(catalog).detailFor(j);
+    final cat = ref.watch(catalog);
+    final detail = cat.detailFor(j);
+    final loadingDetail =
+        detail != null &&
+        detail.needsDetailFetch &&
+        cat.loadingDetailSources.contains(detail.source);
     final fallbackInfo = briefs[j.$1];
     final duties = (detail?.duties.isNotEmpty ?? false)
         ? detail!.duties
@@ -197,7 +422,7 @@ class JobPage extends ConsumerWidget {
                   style: TextStyle(fontSize: 12, color: p.textTertiary),
                 )
               : null,
-          trailing: bookmark,
+          trailing: widget.bookmark,
         ),
         ListTile(
           title: Text(
@@ -216,17 +441,44 @@ class JobPage extends ConsumerWidget {
               children: [
                 MiniTag(extraCities ?? j.$3),
                 MiniTag(j.$4, fg: p.accentInk, bg: p.accentSoft),
+                if (detail != null && detail.displayTrack.isNotEmpty)
+                  MiniTag(detail.displayTrack),
                 if (detail != null && detail.salary.isNotEmpty)
-                  MiniTag(detail.salary, fg: p.stageOffer, bg: p.stageOffer.withValues(alpha: 0.12)),
+                  MiniTag(
+                    detail.salary,
+                    fg: p.stageOffer,
+                    bg: p.stageOffer.withValues(alpha: 0.12),
+                  ),
                 if (detail != null && detail.platform.isNotEmpty)
                   MiniTag(detail.platform),
-                if (detail != null && detail.category.isNotEmpty)
+                if (detail != null &&
+                    detail.category.isNotEmpty &&
+                    detail.category != detail.displayTrack)
                   MiniTag(detail.category),
               ],
             ),
           ),
         ),
       ]),
+      if (loadingDetail && duties.isEmpty && requirements.isEmpty) ...[
+        gap,
+        group([
+          ListTile(
+            leading: SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: p.accent,
+              ),
+            ),
+            title: Text(
+              '正在按需加载岗位详情…',
+              style: TextStyle(fontSize: 14, color: p.textSecondary),
+            ),
+          ),
+        ]),
+      ],
       for (final pair in [
         if (duties.isNotEmpty) ('岗位职责', duties),
         if (requirements.isNotEmpty) ('任职要求', requirements),
