@@ -13,7 +13,7 @@
 [![Dart](https://img.shields.io/badge/Dart-3.14%2B-0175C2?style=flat-square&logo=dart&logoColor=white)](https://dart.dev)
 [![License: MIT](https://img.shields.io/github/license/AlkaidSTART/offerbird?style=flat-square&color=34c759)](LICENSE)
 
-[界面预览](#界面预览) · [核心特性](#核心特性) · [下载与安装](#下载与安装) · [本地开发](#本地开发) · [参与贡献](#参与贡献) · [相关文档](#相关文档)
+[界面预览](#界面预览) · [支持平台与优势](#支持平台与核心优势) · [核心特性](#核心特性) · [下载与安装](#下载与安装) · [本地开发](#本地开发) · [参与贡献](#参与贡献) · [相关文档](#相关文档)
 
 </div>
 
@@ -40,6 +40,31 @@
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/timeline.png" width="240" alt="投递时间线与日历" /> | <img src="docs/screenshots/stats.png" width="240" alt="求职转化漏斗" /> | <img src="docs/screenshots/management.png" width="240" alt="配置与数据管理" /> |
 
+## 支持平台与核心优势
+
+### 已支持的官方招聘与主流平台
+
+**大厂官方招聘直达**
+
+| <a href="https://jobs.bytedance.com/"><img src="assets/icons/bytedance.svg" width="40" height="40" alt="字节跳动" /></a> | <a href="https://careers.tencent.com/"><img src="assets/icons/wechat.svg" width="40" height="40" alt="微信" /></a> | <a href="https://join.qq.com/"><img src="assets/icons/tencent.svg" width="40" height="40" alt="腾讯" /></a> | <a href="https://zhaopin.meituan.com/"><img src="assets/icons/meituan.svg" width="40" height="40" alt="美团" /></a> | <a href="https://talent.baidu.com/"><img src="assets/icons/baidu.svg" width="40" height="40" alt="百度" /></a> | <a href="https://hr.xiaomi.com/"><img src="assets/icons/xiaomi.svg" width="40" height="40" alt="小米" /></a> | <a href="https://hr.163.com/"><img src="assets/icons/netease.svg" width="40" height="40" alt="网易" /></a> |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 字节跳动 | 微信 | 腾讯 | 美团 | 百度 | 小米 | 网易 |
+
+**综合 / 校招招聘平台**
+
+| <a href="https://www.zhipin.com/"><img src="assets/icons/boss.png" width="40" height="40" alt="BOSS 直聘" /></a> | <a href="https://www.liepin.com/"><img src="assets/icons/liepin.png" width="40" height="40" alt="猎聘" /></a> | <a href="https://www.zhaopin.com/"><img src="assets/icons/zhaopin.png" width="40" height="40" alt="智联招聘" /></a> | <a href="https://www.nowcoder.com/jobs/fulltime/center"><img src="assets/icons/nowcoder.png" width="40" height="40" alt="牛客" /></a> | <a href="https://www.ncss.cn/student/jobs/index.html"><img src="assets/icons/ncss.svg" width="40" height="40" alt="国家大学生就业平台" /></a> |
+| :---: | :---: | :---: | :---: | :---: |
+| BOSS 直聘 | 猎聘 | 智联招聘 | 牛客 | 国家大学生就业平台 |
+
+> 此外支持自由添加**任意自定义公司与投递渠道**，自动匹配默认公司头像并可自定义主题底色。
+
+### 我们的优势
+
+- **一站聚合，不再多端切换**：将大厂官网（字节、腾讯/微信、美团、百度、小米、网易）与主流招聘平台（BOSS 直聘、猎聘、智联招聘、牛客、国家大学生就业平台）整合在同一入口，统一浏览、筛选、收藏并一键直达官方投递。
+- **每日自动同步，永久免费无订阅**：依托 GitHub Actions 每日定时更新近 30 天有效岗位并发布至静态快照，配合双镜像回退与本地缓存，零后端成本、无付费墙、断网也能随时翻看。
+- **全链路求职闭环，不止于看岗位**：相比传统招聘平台只管投递、Excel 表格难以维护，OfferBird 打通「发现岗位 → 加入待投递/已投递 → 拖拽推进阶段 → 面试倒计时与系统日历 → 漏斗复盘」全流程。
+- **100% 本地优先，隐私完全可控**：无需注册登录、无广告推送、无第三方埋点，所有投递进度、面试面经与薪资记录仅存于本机，支持 JSON 完整备份与 CSV 表格导出，数据随时带走。
+
 ## 核心特性
 
 ### 1. 概览与实时面试倒计时
@@ -57,7 +82,7 @@
 ### 3. 每日自动同步的公开岗位目录
 - **无后端自动化采集**：通过 GitHub Actions（[.github/workflows/collect-jobs.yml](.github/workflows/collect-jobs.yml)）每日 12:00 与 24:00（UTC+8）运行采集脚本，将近 30 天内更新的公开岗位发布至独立的 `data` 分支。
 - **双镜像与本地缓存**：客户端默认按 jsDelivr → GitHub Raw 顺序拉取增量快照并缓存至本地，离线亦可浏览。
-- **推荐与细粒度偏好**：支持「推荐 / 全部」切换、城市与类型筛选、岗位收藏、独立招聘公告页，以及字节跳动、腾讯 / 微信、小米、网易等官方招聘快捷入口。
+- **推荐与细粒度偏好**：支持「推荐 / 全部」切换、城市与类型筛选、岗位收藏、独立招聘公告页，以及字节跳动、腾讯 / 微信、美团、百度、小米、网易等大厂官网与 BOSS 直聘、猎聘、智联招聘、牛客、国家大学生就业平台等快捷入口。
 
 ### 4. 求职统计漏斗与数据主权
 - **可视化转化漏斗**：按「全部批次」或指定批次统计已投公司、已投岗位、累计投递与获得 Offer，展示 `已投递 → 笔试 → 面试中 → 终面 → Offer` 转化漏斗与关键转化率（`待投递` 不计入已投，归档保留统计，回收站排除）。
@@ -69,7 +94,7 @@
 
 ### 5. 克制耐看的视觉与交互
 - **双浅色主题**：内置 `纯白`、`暖白` 两种浅色外观，搭配低饱和多巴胺语义色与悬浮液态导航栏（`LiquidTabBar`）。
-- **细节反馈**：获得 Offer 时触发庆祝彩带动画，支持可开关触感反馈（Haptics），并为常见大厂内置本地 SVG 品牌图标（其余公司采用稳定柔和色块兜底）。
+- **细节反馈**：获得 Offer 时触发庆祝彩带动画，支持可开关触感反馈（Haptics），并为支持的各大厂与招聘平台内置品牌图标（自定义公司自动使用默认公司头像，并支持自定义底色）。
 
 ## 下载与安装
 
