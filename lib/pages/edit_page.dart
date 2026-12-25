@@ -46,11 +46,28 @@ class _EditState extends ConsumerState<EditPage>
   bool busy = false;
   String? chosen;
   int? companyColor;
+  late String selectedIcon = widget.old?.info['icon'] ?? '';
   late final ValueNotifier<String> liveCompany = ValueNotifier(
     widget.old?.company ?? widget.job?.$1 ?? widget.presetCompany ?? '',
   );
+  late final ValueNotifier<String> liveChannel = ValueNotifier(
+    _resolveInitialChannel(),
+  );
   late String type = widget.old?.info['type'] ?? widget.job?.$4 ?? '未设置';
   bool calendar = false;
+
+  String _resolveInitialChannel() {
+    final existing = widget.old?.info['channel'];
+    if (existing != null && existing.isNotEmpty) return existing;
+    final job = widget.job;
+    if (job != null) {
+      final detail = ref.read(catalog).detailFor(job);
+      if (detail != null && detail.platform.isNotEmpty) return detail.platform;
+    }
+    final preset = widget.presetCompany;
+    if (preset != null && sources.containsKey(preset)) return '$preset官网';
+    return '';
+  }
 
   @override
   void initState() {
@@ -63,6 +80,7 @@ class _EditState extends ConsumerState<EditPage>
   @override
   void dispose() {
     liveCompany.dispose();
+    liveChannel.dispose();
     shakeCtrl.dispose();
     super.dispose();
   }
@@ -189,6 +207,7 @@ class _EditState extends ConsumerState<EditPage>
       if (old == null) 'date': recorded.toLocal().toString().substring(0, 10),
       'type': type,
       'channel': effectiveChannel,
+      if (selectedIcon.isNotEmpty) 'icon': selectedIcon,
       'resume': read('resume'),
       'link': effectiveLink,
       if (detail != null && detail.salary.isNotEmpty) 'salary': detail.salary,
@@ -281,7 +300,7 @@ class _EditState extends ConsumerState<EditPage>
     final initialCompany = old?.company ?? job?.$1 ?? widget.presetCompany;
     final initialRole = old?.role ?? job?.$2;
     final initialCity = old?.city ?? job?.$3;
-    final initialChannel = old?.info['channel'];
+    final initialChannel = _resolveInitialChannel();
     final initialResume = old?.info['resume'];
     final initialLink =
         old?.info['link'] ??
@@ -402,33 +421,101 @@ class _EditState extends ConsumerState<EditPage>
             ),
             ValueListenableBuilder<String>(
               valueListenable: liveCompany,
-              builder: (context, companyText, _) => ListTile(
-                leading: Logo(
-                  companyText,
-                  size: 38,
-                  colorOverride: companyColor != null
-                      ? Color(companyColor!)
-                      : null,
-                ),
-                title: const Text(
-                  '公司颜色',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(
-                  '点击自定义头像底色',
-                  style: TextStyle(fontSize: 12, color: p.textSecondary),
-                ),
-                trailing: Container(
-                  width: 22,
-                  height: 22,
-                  decoration: BoxDecoration(
-                    color: effectiveCompanyColor,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: p.border, width: 1),
+              builder: (context, companyText, _) =>
+                  ValueListenableBuilder<String>(
+                    valueListenable: liveChannel,
+                    builder: (context, channelText, _) {
+                      final effectiveSource =
+                          selectedIcon == defaultLogoIconKey
+                          ? ''
+                          : (selectedIcon.isNotEmpty
+                                ? selectedIcon
+                                : channelText);
+                      final channelBrand = resolveBrandName(channelText);
+                      final iconLabel = selectedIcon == defaultLogoIconKey
+                          ? '默认图标'
+                          : selectedIcon.isNotEmpty
+                          ? selectedIcon
+                          : (channelBrand != null
+                                ? '跟随渠道（$channelBrand）'
+                                : '默认图标');
+                      final activeIconKey = selectedIcon.isNotEmpty
+                          ? selectedIcon
+                          : (channelBrand ?? defaultLogoIconKey);
+                      return Column(
+                        children: [
+                          ListTile(
+                            leading: Logo(
+                              companyText,
+                              source: effectiveSource,
+                              size: 38,
+                              colorOverride: companyColor != null
+                                  ? Color(companyColor!)
+                                  : null,
+                            ),
+                            title: const Text(
+                              '岗位图标',
+                              style: TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                            subtitle: Text(
+                              iconLabel,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: p.textSecondary,
+                              ),
+                            ),
+                            trailing: Text(
+                              '选择  ›',
+                              style: TextStyle(color: p.textSecondary),
+                            ),
+                            onTap: () async {
+                              final picked = await pickBrandIcon(
+                                context,
+                                companyName: companyText,
+                                currentIcon: activeIconKey,
+                                previewColor: effectiveCompanyColor,
+                              );
+                              if (picked != null && mounted) {
+                                setState(() {
+                                  selectedIcon = picked;
+                                  if (picked != defaultLogoIconKey) {
+                                    companyColor = null;
+                                  }
+                                });
+                              }
+                            },
+                          ),
+                          ListTile(
+                            leading: Icon(
+                              Icons.palette_outlined,
+                              color: p.textSecondary,
+                            ),
+                            title: const Text(
+                              '默认头像底色',
+                              style: TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                            subtitle: Text(
+                              '使用默认图标时生效',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: p.textSecondary,
+                              ),
+                            ),
+                            trailing: Container(
+                              width: 22,
+                              height: 22,
+                              decoration: BoxDecoration(
+                                color: effectiveCompanyColor,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: p.border, width: 1),
+                              ),
+                            ),
+                            onTap: chooseCompanyColor,
+                          ),
+                        ],
+                      );
+                    },
                   ),
-                ),
-                onTap: chooseCompanyColor,
-              ),
             ),
           ])
           .animate(controller: shakeCtrl, autoPlay: false)
@@ -451,7 +538,12 @@ class _EditState extends ConsumerState<EditPage>
           },
         ),
         if (old == null) recorded,
-        field('channel', '投递渠道', initial: initialChannel),
+        field(
+          'channel',
+          '投递渠道',
+          initial: initialChannel.isEmpty ? null : initialChannel,
+          onChanged: (v) => liveChannel.value = v ?? '',
+        ),
         field('link', '岗位链接', initial: initialLink),
         field('resume', '简历版本', initial: initialResume),
       ]),

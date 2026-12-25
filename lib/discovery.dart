@@ -179,7 +179,10 @@ class JobPage extends ConsumerWidget {
     return PageBody('岗位详情', [
       group([
         ListTile(
-          leading: Logo(j.$1),
+          leading: Logo(
+            j.$1,
+            source: detail?.platform ?? detail?.source ?? '',
+          ),
           title: Text(
             j.$1,
             style: TextStyle(
@@ -329,7 +332,7 @@ class SnapshotPage extends StatelessWidget {
     final missingCount = fields.length - filled.length;
 
     return PageBody('岗位快照', [
-      identity(a.company, a.role, a.city),
+      identity(a.company, a.role, a.city, source: logoSourceFor(a)),
       section('投递时的岗位信息', dotColor: p.accent),
       group([
         for (final (key, label, icon) in filled)
@@ -491,7 +494,13 @@ class _FavoritesState extends ConsumerState<Favorites> {
           group([
             for (final j in list.where((j) => !activeJobs.contains(j) == expired))
               ListTile(
-                leading: Logo(j.$1),
+                leading: Logo(
+                  j.$1,
+                  source: () {
+                    final d = ref.watch(catalog).detailFor(j);
+                    return d?.platform ?? d?.source ?? '';
+                  }(),
+                ),
                 title: Text(
                   j.$2,
                   style: TextStyle(

@@ -142,7 +142,10 @@ class ManagementTab extends ConsumerWidget {
                     itemBuilder: (context, index) {
                       final a = list[index];
                       return ListTile(
-                        leading: Logo(a.company),
+                        leading: Logo(
+                          a.company,
+                          source: logoSourceFor(a),
+                        ),
                         title: Text(
                           a.company,
                           style: const TextStyle(fontWeight: FontWeight.w700),

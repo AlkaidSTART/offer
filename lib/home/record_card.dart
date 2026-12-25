@@ -39,7 +39,7 @@ class ApplicationRecordTile extends StatelessWidget {
 
     return ListTile(
       contentPadding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
-      leading: Logo(a.company),
+      leading: Logo(a.company, source: logoSourceFor(a)),
       title: Row(
         children: [
           Flexible(
@@ -176,7 +176,7 @@ class DraggableApplicationCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   spacing: 10,
                   children: [
-                    Logo(a.company, size: 36),
+                    Logo(a.company, source: logoSourceFor(a), size: 36),
                     Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,

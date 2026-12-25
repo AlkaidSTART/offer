@@ -144,6 +144,26 @@ class IconBadge extends StatelessWidget {
 
 typedef _BrandAsset = ({String asset, bool fullBleed});
 
+/// Explicit marker stored in `Application.info['icon']` when the user chooses
+/// the built-in default company icon (`Icons.business_rounded`).
+const defaultLogoIconKey = 'default';
+
+/// Ordered list of selectable built-in brand icons for the icon picker.
+const brandIconOptions = <String>[
+  'BOSS 直聘',
+  '牛客',
+  '猎聘',
+  '智联招聘',
+  '国家大学生就业平台',
+  '字节跳动',
+  '微信',
+  '腾讯',
+  '美团',
+  '百度',
+  '小米',
+  '网易',
+];
+
 const _brandAssets = <String, _BrandAsset>{
   '微信': (asset: 'assets/icons/wechat.svg', fullBleed: false),
   '字节跳动': (asset: 'assets/icons/bytedance.svg', fullBleed: false),
@@ -161,11 +181,82 @@ const _brandAssets = <String, _BrandAsset>{
   '国家大学生就业平台': (asset: 'assets/icons/ncss.svg', fullBleed: false),
 };
 
+/// Returns the canonical brand name matched by [raw], or `null` if none matches.
+String? resolveBrandName(String raw) {
+  final s = raw.trim();
+  if (s.isEmpty || s == defaultLogoIconKey) return null;
+  if (_brandAssets.containsKey(s)) {
+    if (s == 'BOSS直聘') return 'BOSS 直聘';
+    if (s == '牛客网') return '牛客';
+    return s;
+  }
+  final lower = s.toLowerCase();
+  if (lower.contains('boss') || lower.contains('zhipin') || s.contains('直聘')) {
+    return 'BOSS 直聘';
+  }
+  if (lower.contains('nowcoder') || s.contains('牛客')) {
+    return '牛客';
+  }
+  if (lower.contains('liepin') || s.contains('猎聘')) {
+    return '猎聘';
+  }
+  if (lower.contains('zhaopin') || s.contains('智联')) {
+    return '智联招聘';
+  }
+  if (lower.contains('ncss') || s.contains('国家大学生就业') || s.contains('24365')) {
+    return '国家大学生就业平台';
+  }
+  if (lower.contains('bytedance') || s.contains('字节')) {
+    return '字节跳动';
+  }
+  if (lower.contains('wechat') || s.contains('微信')) {
+    return '微信';
+  }
+  if (lower.contains('tencent') || s.contains('腾讯')) {
+    return '腾讯';
+  }
+  if (lower.contains('meituan') || s.contains('美团')) {
+    return '美团';
+  }
+  if (lower.contains('baidu') || s.contains('百度')) {
+    return '百度';
+  }
+  if (lower.contains('xiaomi') || s.contains('小米')) {
+    return '小米';
+  }
+  if (lower.contains('netease') || s.contains('网易')) {
+    return '网易';
+  }
+  return null;
+}
+
+_BrandAsset? _resolveBrand(String raw) {
+  final name = resolveBrandName(raw);
+  return name == null ? null : _brandAssets[name];
+}
+
+/// Resolves the effective icon source string for an [Application].
+/// Respects an explicit user icon selection (`info['icon']`) before falling
+/// back to the submission channel (`info['channel']`).
+String logoSourceFor(Application a) {
+  final customIcon = (a.info['icon'] ?? '').trim();
+  if (customIcon == defaultLogoIconKey) return '';
+  if (customIcon.isNotEmpty) return customIcon;
+  return a.info['channel'] ?? '';
+}
+
 class Logo extends ConsumerWidget {
   final String name;
+  final String? source;
   final Color? colorOverride;
   final double size;
-  const Logo(this.name, {this.colorOverride, this.size = 42, super.key});
+  const Logo(
+    this.name, {
+    this.source,
+    this.colorOverride,
+    this.size = 42,
+    super.key,
+  });
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final customColor = ref.watch(
@@ -180,7 +271,7 @@ class Logo extends ConsumerWidget {
       }),
     );
     final hasCustomColor = colorOverride != null || customColor != null;
-    final brand = hasCustomColor ? null : _brandAssets[name.trim()];
+    final brand = hasCustomColor ? null : _resolveBrand(source ?? name);
     final p = paletteOf(context);
     final avatarColor =
         colorOverride ??

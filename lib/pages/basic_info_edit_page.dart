@@ -18,6 +18,7 @@ class _BasicInfoEditState extends ConsumerState<BasicInfoEditPage> {
   final form = GlobalKey<FormBuilderState>();
   late String batch = widget.a.batch;
   late String type = widget.a.info['type'] ?? '未设置';
+  late String selectedIcon = widget.a.info['icon'] ?? '';
   bool busy = false;
 
   Widget field(
@@ -44,6 +45,20 @@ class _BasicInfoEditState extends ConsumerState<BasicInfoEditPage> {
   @override
   Widget build(BuildContext context) {
     final info = widget.a.info;
+    final p = paletteOf(context);
+    final channelText = info['channel'] ?? '';
+    final effectiveSource = selectedIcon == defaultLogoIconKey
+        ? ''
+        : (selectedIcon.isNotEmpty ? selectedIcon : channelText);
+    final channelBrand = resolveBrandName(channelText);
+    final iconLabel = selectedIcon == defaultLogoIconKey
+        ? '默认图标'
+        : selectedIcon.isNotEmpty
+        ? selectedIcon
+        : (channelBrand != null ? '跟随渠道（$channelBrand）' : '默认图标');
+    final activeIconKey = selectedIcon.isNotEmpty
+        ? selectedIcon
+        : (channelBrand ?? defaultLogoIconKey);
     return FormBuilder(
       key: form,
       child: PageBody('编辑基本信息', [
@@ -86,6 +101,28 @@ class _BasicInfoEditState extends ConsumerState<BasicInfoEditPage> {
               if (mounted && s != null) setState(() => batch = s);
             },
           ),
+          ListTile(
+            leading: Logo(widget.a.company, source: effectiveSource, size: 36),
+            title: const Text(
+              '岗位图标',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(
+              iconLabel,
+              style: TextStyle(fontSize: 12, color: p.textSecondary),
+            ),
+            trailing: Text('选择  ›', style: TextStyle(color: p.textSecondary)),
+            onTap: () async {
+              final picked = await pickBrandIcon(
+                context,
+                companyName: widget.a.company,
+                currentIcon: activeIconKey,
+              );
+              if (picked != null && mounted) {
+                setState(() => selectedIcon = picked);
+              }
+            },
+          ),
         ]),
         gap,
         group([
@@ -119,6 +156,7 @@ class _BasicInfoEditState extends ConsumerState<BasicInfoEditPage> {
                     ...info,
                     'type': type,
                     'channel': read('channel'),
+                    if (selectedIcon.isNotEmpty) 'icon': selectedIcon,
                     'link': read('link'),
                     'resume': read('resume'),
                   };

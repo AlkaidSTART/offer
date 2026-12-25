@@ -254,13 +254,14 @@ Widget identity(
   String name,
   String role,
   String city, {
+  String? source,
   VoidCallback? onAvatarTap,
   Widget? trailing,
 }) => Builder(
   builder: (context) {
     final p = paletteOf(context);
     final avatar = onAvatarTap == null
-        ? Logo(name, size: 46)
+        ? Logo(name, source: source, size: 46)
         : GestureDetector(
             onTap: () {
               Haptics.tap();
@@ -269,7 +270,7 @@ Widget identity(
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                Logo(name, size: 46),
+                Logo(name, source: source, size: 46),
                 Positioned(
                   right: -3,
                   bottom: -3,

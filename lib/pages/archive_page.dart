@@ -50,7 +50,7 @@ class _ArchiveState extends ConsumerState<ArchivePage> {
           group([
             for (final a in rows.where((a) => a.batch == batch))
               ListTile(
-                leading: Logo(a.company),
+                leading: Logo(a.company, source: logoSourceFor(a)),
                 title: Text(
                   a.company,
                   style: TextStyle(

@@ -300,7 +300,7 @@ class _ImportState extends ConsumerState<ImportPage> {
         group([
           for (final a in p.conflicts)
             ListTile(
-              leading: Logo(a.company),
+              leading: Logo(a.company, source: logoSourceFor(a)),
               title: Text(
                 a.company,
                 style: TextStyle(
@@ -337,7 +337,7 @@ class _ImportState extends ConsumerState<ImportPage> {
         group([
           for (final a in p.added.take(6))
             ListTile(
-              leading: Logo(a.company),
+              leading: Logo(a.company, source: logoSourceFor(a)),
               title: Text(
                 a.company,
                 style: TextStyle(

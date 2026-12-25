@@ -60,6 +60,7 @@ class _TimelineState extends ConsumerState<Timeline> {
         a.company,
         a.role,
         [a.city, a.batch, a.jobType].where((v) => v.isNotEmpty).join(' · '),
+        source: logoSourceFor(a),
         onAvatarTap: editCompanyColor,
         trailing: Row(
           mainAxisSize: MainAxisSize.min,

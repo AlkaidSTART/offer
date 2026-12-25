@@ -341,7 +341,11 @@ class DiscoveryTab extends ConsumerWidget {
                                   color: p.divider,
                                 ),
                               ListTile(
-                                leading: Logo(j.$1),
+                                leading: Logo(
+                                  j.$1,
+                                  source:
+                                      detail?.platform ?? detail?.source ?? '',
+                                ),
                                 title: Text(
                                   j.$2,
                                   style: TextStyle(

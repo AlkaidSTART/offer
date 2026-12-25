@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../haptics.dart';
 import '../motion.dart';
 import 'palette.dart';
+import 'surfaces.dart';
 
 Future<String?> choose(
   BuildContext c,
@@ -444,6 +445,120 @@ Future<int?> pickCompanyColor(
                   Navigator.pop(ctx, selected);
                 },
                 child: const Text('应用颜色'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  },
+);
+
+Future<String?> pickBrandIcon(
+  BuildContext context, {
+  required String companyName,
+  required String currentIcon,
+  Color? previewColor,
+}) => showModalBottomSheet<String>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (ctx) {
+    final p = paletteOf(ctx);
+    final activeKey = currentIcon.isEmpty ? defaultLogoIconKey : currentIcon;
+    final items = <(String, String)>[
+      (defaultLogoIconKey, '默认图标'),
+      for (final name in brandIconOptions) (name, name),
+    ];
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(ctx).height * 0.72,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                '选择岗位图标',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
+                  color: p.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '默认使用公司图标，也可切换为内置平台或大厂图标',
+                style: TextStyle(fontSize: 13, color: p.textSecondary),
+              ),
+              const SizedBox(height: 16),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 4,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 0.86,
+                ),
+                itemCount: items.length,
+                itemBuilder: (context, index) {
+                  final (key, label) = items[index];
+                  final selected = key == activeKey;
+                  final isDefault = key == defaultLogoIconKey;
+                  return PressScale(
+                    scale: 0.94,
+                    haptic: true,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => Navigator.pop(ctx, key),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: selected ? p.accentSoft : p.cardTop,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: selected ? p.accent : p.border,
+                            width: selected ? 1.6 : 0.9,
+                          ),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Logo(
+                              companyName.isEmpty ? '默认公司' : companyName,
+                              source: isDefault ? '' : key,
+                              colorOverride: isDefault ? previewColor : null,
+                              size: 40,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: selected ? p.accentInk : p.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
             ],
           ),
