@@ -140,16 +140,19 @@ Future<String?> pickBatch(
                     if (includeAll)
                       ListTile(
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                         tileColor: current == '全部批次' ? p.track : null,
-                        leading: Icon(
+                        leading: IconBadge(
                           current == '全部批次'
                               ? Icons.check_circle_rounded
                               : Icons.all_inclusive_rounded,
-                          color: current == '全部批次'
-                              ? p.textPrimary
-                              : p.textSecondary,
+                          size: 36,
+                          iconSize: 18,
+                          radius: 11,
+                          backgroundColor: current == '全部批次'
+                              ? p.elevated
+                              : p.track,
                         ),
                         title: Text(
                           '全部批次',
@@ -174,14 +177,17 @@ Future<String?> pickBatch(
                               .length;
                           return ListTile(
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(14),
                             ),
                             tileColor: selected ? p.track : null,
-                            leading: Icon(
+                            leading: IconBadge(
                               selected
                                   ? Icons.check_circle_rounded
                                   : Icons.calendar_month_outlined,
-                              color: selected ? p.textPrimary : p.textSecondary,
+                              size: 36,
+                              iconSize: 18,
+                              radius: 11,
+                              backgroundColor: selected ? p.elevated : p.track,
                             ),
                             title: Text(
                               name,
@@ -273,14 +279,19 @@ class BatchesPage extends ConsumerWidget {
         group([
           for (final name in all.where((n) => archived.contains(n) == past))
             ListTile(
-              tileColor: current == name
-                  ? p.accentSoft.withValues(alpha: 0.72)
-                  : null,
-              leading: Icon(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 4,
+              ),
+              tileColor: current == name ? p.track.withValues(alpha: 0.7) : null,
+              leading: IconBadge(
                 current == name
                     ? Icons.check_circle_rounded
                     : Icons.calendar_month_outlined,
-                color: current == name ? p.accent : p.textSecondary,
+                size: 36,
+                iconSize: 18,
+                radius: 11,
+                backgroundColor: current == name ? p.elevated : p.track,
               ),
               title: Text(
                 name,
@@ -688,13 +699,21 @@ class _StatusEditorState extends ConsumerState<StatusEditor> {
       gap,
       group([
         SwitchListTile.adaptive(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-          secondary: Icon(Icons.pause_circle_outline, color: p.textSecondary, size: 20),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 4,
+          ),
+          secondary: const IconBadge(
+            Icons.pause_circle_outline,
+            size: 36,
+            iconSize: 18,
+            radius: 11,
+          ),
           title: Text(
             '停用状态',
             style: TextStyle(
-              fontWeight: FontWeight.w500,
-              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              fontSize: 14.5,
               color: p.textPrimary,
             ),
           ),

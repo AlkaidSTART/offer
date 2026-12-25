@@ -82,87 +82,73 @@ class _TimelineState extends ConsumerState<Timeline> {
       if (latestScheduled != null) ...[
         gap,
         Glass(
-          IntrinsicHeight(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(width: 3.5, color: p.stageInterview),
+                const IconBadge(
+                  Icons.event_outlined,
+                  size: 38,
+                  iconSize: 19,
+                  radius: 12,
+                ),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.event_outlined,
-                          color: p.stageInterview,
-                          size: 20,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        a.status,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14.5,
+                          color: p.textPrimary,
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                a.status,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 15,
-                                  color: p.textPrimary,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${formatRelativeTime(latestScheduled)} · 改期请手动更新系统日历',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: p.textSecondary,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                              ),
-                            ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${formatRelativeTime(latestScheduled)} · 改期请手动更新系统日历',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: p.textSecondary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                pill(
+                  '加日历',
+                  () async {
+                    if (kIsWeb) {
+                      notice(context, '请在 Android 或 iOS 客户端添加日程');
+                      return;
+                    }
+                    try {
+                      await Add2Calendar.addEvent2Cal(
+                        Event(
+                          title: '${a.company} ${a.role} ${a.status}',
+                          startDate: latestScheduled,
+                          endDate: latestScheduled.add(
+                            const Duration(hours: 1),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        pill(
-                          '加日历',
-                          () async {
-                            if (kIsWeb) {
-                              notice(context, '请在 Android 或 iOS 客户端添加日程');
-                              return;
-                            }
-                            try {
-                              await Add2Calendar.addEvent2Cal(
-                                Event(
-                                  title: '${a.company} ${a.role} ${a.status}',
-                                  startDate: latestScheduled,
-                                  endDate: latestScheduled.add(
-                                    const Duration(hours: 1),
-                                  ),
-                                ),
-                              );
-                              Haptics.success();
-                            } catch (_) {
-                              Haptics.error();
-                              if (context.mounted) {
-                                notice(context, '无法打开系统日历，面试记录已保留');
-                              }
-                            }
-                          },
-                          selected: true,
-                        ),
-                      ],
-                    ),
-                  ),
+                      );
+                      Haptics.success();
+                    } catch (_) {
+                      Haptics.error();
+                      if (context.mounted) {
+                        notice(context, '无法打开系统日历，面试记录已保留');
+                      }
+                    }
+                  },
+                  selected: true,
                 ),
               ],
             ),

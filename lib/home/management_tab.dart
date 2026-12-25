@@ -117,118 +117,61 @@ class ManagementTab extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Row(
-          spacing: 10,
-          children: [
-            for (final add in [true, false])
-              Expanded(
-                child: PressScale(
-                  scale: 0.96,
-                  haptic: true,
-                  child: Glass(
-                    InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: () async {
-                        if (add || list.isEmpty) {
-                          onEdit();
-                          return;
-                        }
-                        final a = await showModalBottomSheet<Application>(
-                          context: context,
-                          showDragHandle: true,
-                          builder: (c) => SafeArea(
-                            child: ListView.builder(
-                              shrinkWrap: true,
-                              itemCount: list.length,
-                              itemBuilder: (context, index) {
-                                final a = list[index];
-                                return ListTile(
-                                  leading: Logo(a.company),
-                                  title: Text(
-                                    a.company,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  subtitle: Text(a.role),
-                                  trailing: StatusBadge(
-                                    a.status,
-                                    color: stageColorOf(p, a.stage),
-                                  ),
-                                  onTap: () => Navigator.pop(c, a),
-                                );
-                              },
-                            ),
-                          ),
-                        );
-                        if (a != null) onEdit(old: a);
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 18),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          spacing: 8,
-                          children: [
-                            Icon(
-                              add
-                                  ? Icons.add_circle_rounded
-                                  : Icons.update_rounded,
-                              color: add ? p.primaryFg : p.accent,
-                              size: 23,
-                            ),
-                            Text(
-                              add ? '新增投递' : '更新进度',
-                              style: TextStyle(
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w700,
-                                color: add ? p.primaryFg : p.textPrimary,
-                              ),
-                            ),
-                          ],
+        group([
+          setting(
+            Icons.add_task_rounded,
+            '新增投递',
+            '',
+            () => onEdit(),
+            subtitle: '记录公司、岗位与当前进度',
+          ),
+          setting(
+            Icons.update_rounded,
+            '更新进度',
+            '',
+            () async {
+              if (list.isEmpty) {
+                onEdit();
+                return;
+              }
+              final a = await showModalBottomSheet<Application>(
+                context: context,
+                showDragHandle: true,
+                builder: (c) => SafeArea(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: list.length,
+                    itemBuilder: (context, index) {
+                      final a = list[index];
+                      return ListTile(
+                        leading: Logo(a.company),
+                        title: Text(
+                          a.company,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
-                      ),
-                    ),
-                    color: add ? p.primaryBg : null,
+                        subtitle: Text(a.role),
+                        trailing: StatusBadge(
+                          a.status,
+                          color: stageColorOf(p, a.stage),
+                        ),
+                        onTap: () => Navigator.pop(c, a),
+                      );
+                    },
                   ),
                 ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        PressScale(
-          scale: 0.98,
-          haptic: true,
-          child: Glass(
-            InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: () {
-                Haptics.tap();
-                onEdit(target: '面试中');
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.event_available_rounded,
-                      color: p.accent,
-                      size: 21,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '新增面试安排',
-                      style: TextStyle(
-                        color: p.textPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+              );
+              if (a != null) onEdit(old: a);
+            },
+            subtitle: '快速推进已有申请的状态',
           ),
-        ),
+          setting(
+            Icons.event_available_rounded,
+            '新增面试安排',
+            '',
+            () => onEdit(target: '面试中'),
+            subtitle: '预约面试时间与轮次',
+          ),
+        ]),
         section('最近更新', dotColor: p.stageInterview),
         group([
           if (list.isEmpty)
@@ -319,19 +262,20 @@ class ManagementTab extends ConsumerWidget {
           ),
           SwitchListTile.adaptive(
             contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 2,
+              horizontal: 14,
+              vertical: 4,
             ),
-            secondary: Icon(
+            secondary: const IconBadge(
               Icons.vibration_rounded,
-              color: p.textSecondary,
-              size: 20,
+              size: 36,
+              iconSize: 18,
+              radius: 11,
             ),
             title: Text(
               '触觉震动',
               style: TextStyle(
-                fontWeight: FontWeight.w500,
-                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                fontSize: 14.5,
                 color: p.textPrimary,
               ),
             ),

@@ -202,12 +202,13 @@ class DiscoveryTab extends ConsumerWidget {
                         ),
                         child: Column(
                           children: [
-                            Icon(
+                            const IconBadge(
                               Icons.travel_explore_rounded,
-                              color: p.textSecondary,
-                              size: 28,
+                              size: 46,
+                              iconSize: 22,
+                              radius: 14,
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 12),
                             Text(
                               cat.loading && allJobs.isEmpty
                                   ? '正在拉取最新岗位…'
@@ -444,19 +445,20 @@ class DiscoveryTab extends ConsumerWidget {
                         if (allNews.isEmpty && news.isEmpty)
                           ListTile(
                             contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
+                              horizontal: 14,
+                              vertical: 4,
                             ),
-                            leading: Icon(
+                            leading: const IconBadge(
                               Icons.campaign_outlined,
-                              size: 20,
-                              color: p.textSecondary,
+                              size: 36,
+                              iconSize: 18,
+                              radius: 11,
                             ),
-                            minLeadingWidth: 24,
                             title: Text(
                               '暂无招聘公告',
                               style: TextStyle(
-                                fontWeight: FontWeight.w500,
-                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 14.5,
                                 color: p.textSecondary,
                               ),
                             ),

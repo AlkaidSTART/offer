@@ -55,11 +55,15 @@ jobs:
 
       - name: Build release APKs (split per ABI, excluding x86_64 emulator)
         run: |
+          MAJOR_MINOR=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1 | cut -d'.' -f1,2)
+          BUILD_NAME="${MAJOR_MINOR}.${{ github.run_number }}"
+          echo "Building Android APKs for version ${BUILD_NAME}+${{ github.run_number }}"
           flutter build apk --release \
             --target-platform=android-arm64,android-arm \
             --split-per-abi \
             --obfuscate \
             --split-debug-info=build/app/outputs/symbols \
+            --build-name="${BUILD_NAME}" \
             --build-number=${{ github.run_number }}
 
       - name: Prepare APK artifacts
@@ -165,9 +169,13 @@ jobs:
       - name: Build signed iOS IPA
         if: steps.ios_sign.outputs.signed == 'true'
         run: |
+          MAJOR_MINOR=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1 | cut -d'.' -f1,2)
+          BUILD_NAME="${MAJOR_MINOR}.${{ github.run_number }}"
+          echo "Building signed iOS IPA for version ${BUILD_NAME}+${{ github.run_number }}"
           flutter build ipa --release \
             --obfuscate \
             --split-debug-info=build/ios/symbols \
+            --build-name="${BUILD_NAME}" \
             --build-number=${{ github.run_number }} \
             --export-options-plist="$RUNNER_TEMP/ExportOptions.plist"
           mkdir -p dist
@@ -177,9 +185,13 @@ jobs:
       - name: Build unsigned iOS IPA
         if: steps.ios_sign.outputs.signed != 'true'
         run: |
+          MAJOR_MINOR=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1 | cut -d'.' -f1,2)
+          BUILD_NAME="${MAJOR_MINOR}.${{ github.run_number }}"
+          echo "Building unsigned iOS IPA for version ${BUILD_NAME}+${{ github.run_number }}"
           flutter build ios --release --no-codesign \
             --obfuscate \
             --split-debug-info=build/ios/symbols \
+            --build-name="${BUILD_NAME}" \
             --build-number=${{ github.run_number }}
           mkdir -p dist build/ios/unsigned_ipa/Payload
           cp -r build/ios/iphoneos/Runner.app build/ios/unsigned_ipa/Payload/
@@ -216,8 +228,9 @@ jobs:
       - name: Compute release tag
         id: meta
         run: |
-          APP_VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)
-          TAG="v${APP_VERSION}-build.${{ github.run_number }}"
+          MAJOR_MINOR=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1 | cut -d'.' -f1,2)
+          APP_VERSION="${MAJOR_MINOR}.${{ github.run_number }}"
+          TAG="v${APP_VERSION}"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "version=${APP_VERSION}" >> "$GITHUB_OUTPUT"
 
