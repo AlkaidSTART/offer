@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:offer/glass.dart';
-import 'package:offer/main.dart';
-import 'package:offer/model.dart';
+import 'package:offerbird/glass.dart';
+import 'package:offerbird/main.dart';
+import 'package:offerbird/model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

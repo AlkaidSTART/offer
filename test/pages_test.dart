@@ -1,13 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:offer/details.dart';
-import 'package:offer/discovery.dart';
-import 'package:offer/main.dart';
-import 'package:offer/model.dart';
-import 'package:offer/settings.dart';
-import 'package:offer/transfer.dart';
-import 'package:offer/welcome.dart';
+import 'package:offerbird/details.dart';
+import 'package:offerbird/discovery.dart';
+import 'package:offerbird/main.dart';
+import 'package:offerbird/model.dart';
+import 'package:offerbird/settings.dart';
+import 'package:offerbird/transfer.dart';
+import 'package:offerbird/welcome.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 List<Application> testRows() => [

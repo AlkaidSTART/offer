@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:offer/main.dart';
-import 'package:offer/model.dart';
+import 'package:offerbird/main.dart';
+import 'package:offerbird/model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -28,7 +28,7 @@ void main() {
 
     // 1. 首次进入默认在 /welcome
     expect(router.routeInformationProvider.value.uri.path, AppRoutes.welcome);
-    expect(find.text('欢迎使用 Offer'), findsOneWidget);
+    expect(find.text('欢迎使用 OfferBird'), findsOneWidget);
 
     // 2. 点击开始使用后进入 /overview
     await t.tap(find.text('开始使用'));

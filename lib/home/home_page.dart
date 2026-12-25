@@ -31,7 +31,11 @@ class Home extends ConsumerStatefulWidget {
 class _HomeState extends ConsumerState<Home> {
   late int tab = widget.routeTab?.index ?? 0;
   int prevTab = 0;
-  String batch = batches.first, stage = '全部', city = '城市', kind = '类型';
+  String batch = batches.first,
+      stage = '全部',
+      city = '城市',
+      kind = '类型',
+      platform = '平台';
   String boardType = '全部类型';
   final searches = [TextEditingController(), TextEditingController()];
   final closed = <String>{};
@@ -586,12 +590,14 @@ class _HomeState extends ConsumerState<Home> {
                     recommended: recommended,
                     city: city,
                     kind: kind,
+                    platform: platform,
                     saved: saved,
                     searchField: search(1),
                     onRecommendedChanged: (v) =>
                         setState(() => recommended = v),
                     onCityChanged: (c) => setState(() => city = c),
                     onKindChanged: (k) => setState(() => kind = k),
+                    onPlatformChanged: (p) => setState(() => platform = p),
                     onBookmark: bookmark,
                     favoriteButton: favoriteButton,
                     onShowJob: showJob,

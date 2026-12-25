@@ -138,7 +138,7 @@ class MyApp extends ConsumerWidget {
     );
     return MaterialApp.router(
       routerConfig: router,
-      title: 'Offer',
+      title: 'OfferBird',
       debugShowCheckedModeBanner: false,
       theme: themeData,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

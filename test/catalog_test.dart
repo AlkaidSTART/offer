@@ -4,8 +4,10 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:offer/catalog.dart';
-import 'package:offer/model.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:offerbird/catalog.dart';
+import 'package:offerbird/home/discovery_tab.dart';
+import 'package:offerbird/model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeAdapter implements HttpClientAdapter {
@@ -131,5 +133,155 @@ void main() {
     expect(cached.items, hasLength(1));
     expect(cached.version, '2026.12.24.0815');
     expect(cached.news, hasLength(1));
+  });
+
+  test('CatalogJob.platform resolves sourceName or maps source id', () {
+    const withName = CatalogJob(
+      id: 'liepin:1',
+      source: 'liepin',
+      sourceName: '猎聘',
+      company: '测试公司',
+      role: '后端工程师',
+      city: '北京',
+      cities: ['北京'],
+      kind: '社招',
+      category: '技术',
+      url: 'https://www.liepin.com/job/1.shtml',
+      duties: '',
+      requirements: '',
+      updatedAt: '2026-12-25',
+    );
+    const mapped = CatalogJob(
+      id: 'bytedance:1',
+      source: 'bytedance',
+      company: '字节跳动',
+      role: 'Flutter 工程师',
+      city: '上海',
+      cities: ['上海'],
+      kind: '校招',
+      category: '技术',
+      url: 'https://jobs.bytedance.com/',
+      duties: '',
+      requirements: '',
+      updatedAt: '2026-12-25',
+    );
+    expect(withName.platform, '猎聘');
+    expect(mapped.platform, '字节跳动官网');
+  });
+
+  testWidgets('DiscoveryTab filters jobs by platform', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    SharedPreferences.setMockInitialValues({
+      'catalog.cache.v1': jsonEncode({
+        'version': '2026.12.25.0000',
+        'generatedAt': '${today}T00:00:00Z',
+        'jobs': [
+          {
+            'id': 'nowcoder:1',
+            'source': 'nowcoder',
+            'sourceName': '牛客',
+            'company': '公司A',
+            'role': '客户端开发工程师',
+            'city': '北京',
+            'cities': ['北京'],
+            'kind': '校招',
+            'category': '技术',
+            'url': 'https://www.nowcoder.com/jobs/detail/1',
+            'duties': '',
+            'requirements': '',
+            'updatedAt': today,
+          },
+          {
+            'id': 'bytedance:2',
+            'source': 'bytedance',
+            'company': '字节跳动',
+            'role': '前端开发工程师',
+            'city': '上海',
+            'cities': ['上海'],
+            'kind': '社招',
+            'category': '技术',
+            'url': 'https://jobs.bytedance.com/experienced/position/2/detail',
+            'duties': '',
+            'requirements': '',
+            'updatedAt': today,
+          },
+        ],
+        'news': [],
+      }),
+    });
+    final prefs = await SharedPreferences.getInstance();
+
+    String selectedPlatform = '平台';
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          storage.overrideWithValue(prefs),
+          catalogAutoFetch.overrideWithValue(false),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => DiscoveryTab(
+                searchQuery: '',
+                recommended: false,
+                city: '城市',
+                kind: '类型',
+                platform: selectedPlatform,
+                saved: const {},
+                searchField: const SizedBox.shrink(),
+                onRecommendedChanged: (_) {},
+                onCityChanged: (_) {},
+                onKindChanged: (_) {},
+                onPlatformChanged: (p) => setState(() => selectedPlatform = p),
+                onBookmark: (_) {},
+                favoriteButton: (_) => const SizedBox.shrink(),
+                onShowJob: (_) {},
+                onEdit: ({job, target, presetCompany, presetLink}) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+
+    expect(find.text('客户端开发工程师'), findsOneWidget);
+    expect(find.text('前端开发工程师'), findsOneWidget);
+
+    // Open platform chooser and select 牛客.
+    await t.tap(find.text('平台'));
+    await t.pumpAndSettle();
+    expect(find.text('招聘平台'), findsOneWidget);
+    expect(find.text('牛客'), findsWidgets);
+    expect(find.text('字节跳动官网'), findsOneWidget);
+
+    await t.tap(find.text('牛客').first);
+    await t.pumpAndSettle();
+
+    expect(find.text('客户端开发工程师'), findsOneWidget);
+    expect(find.text('前端开发工程师'), findsNothing);
+
+    // Switch to 字节跳动官网.
+    await t.tap(find.text('牛客').first);
+    await t.pumpAndSettle();
+    await t.tap(find.text('字节跳动官网').first);
+    await t.pumpAndSettle();
+
+    expect(find.text('客户端开发工程师'), findsNothing);
+    expect(find.text('前端开发工程师'), findsOneWidget);
+
+    // Reset back to all platforms.
+    await t.tap(find.text('字节跳动官网').first);
+    await t.pumpAndSettle();
+    await t.tap(find.text('平台').first);
+    await t.pumpAndSettle();
+
+    expect(find.text('客户端开发工程师'), findsOneWidget);
+    expect(find.text('前端开发工程师'), findsOneWidget);
   });
 }

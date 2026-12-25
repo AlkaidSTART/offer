@@ -1,11 +1,11 @@
 {
-    "name": "offer",
-    "short_name": "offer",
+    "name": "OfferBird",
+    "short_name": "OfferBird",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "OfferBird 求职进度与岗位管理",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

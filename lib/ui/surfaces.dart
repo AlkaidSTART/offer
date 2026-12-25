@@ -142,6 +142,25 @@ class IconBadge extends StatelessWidget {
   }
 }
 
+typedef _BrandAsset = ({String asset, bool fullBleed});
+
+const _brandAssets = <String, _BrandAsset>{
+  '微信': (asset: 'assets/icons/wechat.svg', fullBleed: false),
+  '字节跳动': (asset: 'assets/icons/bytedance.svg', fullBleed: false),
+  '腾讯': (asset: 'assets/icons/tencent.svg', fullBleed: false),
+  '美团': (asset: 'assets/icons/meituan.svg', fullBleed: true),
+  '百度': (asset: 'assets/icons/baidu.svg', fullBleed: false),
+  '小米': (asset: 'assets/icons/xiaomi.svg', fullBleed: true),
+  '网易': (asset: 'assets/icons/netease.svg', fullBleed: false),
+  'BOSS 直聘': (asset: 'assets/icons/boss.png', fullBleed: true),
+  'BOSS直聘': (asset: 'assets/icons/boss.png', fullBleed: true),
+  '猎聘': (asset: 'assets/icons/liepin.png', fullBleed: true),
+  '智联招聘': (asset: 'assets/icons/zhaopin.png', fullBleed: true),
+  '牛客': (asset: 'assets/icons/nowcoder.png', fullBleed: true),
+  '牛客网': (asset: 'assets/icons/nowcoder.png', fullBleed: true),
+  '国家大学生就业平台': (asset: 'assets/icons/ncss.svg', fullBleed: false),
+};
+
 class Logo extends ConsumerWidget {
   final String name;
   final Color? colorOverride;
@@ -161,14 +180,7 @@ class Logo extends ConsumerWidget {
       }),
     );
     final hasCustomColor = colorOverride != null || customColor != null;
-    final key = hasCustomColor
-        ? null
-        : const {
-            '微信': 'wechat',
-            '字节跳动': 'bytedance',
-            '小米': 'xiaomi',
-            '网易': 'netease',
-          }[name];
+    final brand = hasCustomColor ? null : _brandAssets[name.trim()];
     final p = paletteOf(context);
     final avatarColor =
         colorOverride ??
@@ -176,14 +188,32 @@ class Logo extends ConsumerWidget {
             ? Color(customColor)
             : Color(companyPalette[name.hashCode.abs() % companyPalette.length]));
     final radius = size * 0.27;
+    Widget buildBrandChild(_BrandAsset item) {
+      final child = item.asset.endsWith('.svg')
+          ? SvgPicture.asset(
+              item.asset,
+              fit: item.fullBleed ? BoxFit.cover : BoxFit.contain,
+            )
+          : Image.asset(
+              item.asset,
+              fit: BoxFit.cover,
+              filterQuality: FilterQuality.medium,
+            );
+      return item.fullBleed
+          ? child
+          : Padding(padding: EdgeInsets.all(size * 0.14), child: child);
+    }
+
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        color: key != null ? Colors.white : avatarColor,
+        color: brand != null ? Colors.white : avatarColor,
         border: Border.all(
-          color: key != null ? p.border : Colors.white.withValues(alpha: 0.26),
+          color: brand != null
+              ? p.border
+              : Colors.white.withValues(alpha: 0.26),
           width: 0.75,
         ),
         boxShadow: [
@@ -196,11 +226,8 @@ class Logo extends ConsumerWidget {
         ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: key != null
-          ? Padding(
-              padding: EdgeInsets.all(name == '小米' ? 0 : size * 0.14),
-              child: SvgPicture.asset('assets/icons/$key.svg'),
-            )
+      child: brand != null
+          ? buildBrandChild(brand)
           : Center(
               child: Icon(
                 Icons.business_rounded,

@@ -1,4 +1,4 @@
-package com.example.offer
+package com.example.offerbird
 
 import io.flutter.embedding.android.FlutterActivity
 

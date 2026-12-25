@@ -8,13 +8,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'model.dart';
 
 const defaultCatalogMirrors = [
-  'https://cdn.jsdelivr.net/gh/AlkaidSTART/offer@data',
-  'https://raw.githubusercontent.com/AlkaidSTART/offer/data',
+  'https://cdn.jsdelivr.net/gh/AlkaidSTART/offerbird@data',
+  'https://raw.githubusercontent.com/AlkaidSTART/offerbird/data',
 ];
 
 const _catalogCacheKey = 'catalog.cache.v1';
 const _supportedSchemaVersion = 1;
 const _maxJobAgeDays = 30;
+
+const _sourceDisplayNames = {
+  'tencent_careers': '腾讯社招',
+  'tencent_join': '腾讯校招',
+  'bytedance': '字节跳动官网',
+  'netease': '网易官网',
+  'meituan': '美团官网',
+  'baidu': '百度官网',
+  'liepin': '猎聘',
+  'zhaopin': '智联招聘',
+  'nowcoder': '牛客',
+  'ncss': '国家大学生就业平台',
+  'boss': 'BOSS 直聘',
+  'zhipin': 'BOSS 直聘',
+};
 
 class CatalogJob {
   final String id;
@@ -52,6 +67,14 @@ class CatalogJob {
   Job toJob() => (company, role, city, kind);
 
   String get jobKey => '$company|$role|$city|$kind';
+
+  String get platform {
+    if (sourceName.isNotEmpty) return sourceName;
+    if (source.isNotEmpty) {
+      return _sourceDisplayNames[source] ?? source;
+    }
+    return company.isNotEmpty ? '$company官网' : '';
+  }
 
   Map<String, dynamic> toJson() => {
     'id': id,

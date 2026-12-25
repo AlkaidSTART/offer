@@ -2,7 +2,7 @@
 """Collect public job listings from verified official career APIs.
 
 Outputs versioned static JSON files (manifest.json, jobs.json, news.json,
-and per-source shards under sources/) for the Offer Flutter client.
+and per-source shards under sources/) for the OfferBird Flutter client.
 """
 
 from __future__ import annotations
@@ -166,6 +166,7 @@ def fetch_tencent_careers(limit: int = 60) -> list[dict[str, Any]]:
                 {
                     "id": f"tencent_careers:{post_id}",
                     "source": "tencent_careers",
+                    "sourceName": "腾讯社招",
                     "company": "腾讯",
                     "role": role,
                     "city": cities[0],
@@ -223,6 +224,7 @@ def fetch_tencent_join(limit: int = 60) -> list[dict[str, Any]]:
                 {
                     "id": f"tencent_join:{pid}",
                     "source": "tencent_join",
+                    "sourceName": "腾讯校招",
                     "company": "腾讯",
                     "role": role,
                     "city": cities[0],
@@ -302,6 +304,7 @@ def fetch_bytedance(limit: int = 80) -> list[dict[str, Any]]:
                     {
                         "id": f"bytedance:{pid}",
                         "source": "bytedance",
+                        "sourceName": "字节跳动官网",
                         "company": "字节跳动",
                         "role": role,
                         "city": cities[0],
@@ -356,6 +359,7 @@ def fetch_netease(limit: int = 60) -> list[dict[str, Any]]:
                 {
                     "id": f"netease:{pid}",
                     "source": "netease",
+                    "sourceName": "网易官网",
                     "company": "网易",
                     "role": role,
                     "city": cities[0],
@@ -409,6 +413,7 @@ def fetch_meituan(limit: int = 60) -> list[dict[str, Any]]:
                 {
                     "id": f"meituan:{pid}",
                     "source": "meituan",
+                    "sourceName": "美团官网",
                     "company": "美团",
                     "role": role,
                     "city": cities[0],
@@ -879,7 +884,7 @@ def collect_all(out_dir: Path, prev_dir: Path | None, limit_per_source: int, day
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Collect public job listings for Offer.")
+    parser = argparse.ArgumentParser(description="Collect public job listings for OfferBird.")
     parser.add_argument("--out-dir", type=Path, default=Path("dist/data"), help="Output directory")
     parser.add_argument("--prev-dir", type=Path, default=None, help="Previous snapshot directory for fallback")
     parser.add_argument("--limit", type=int, default=60, help="Max jobs per source")

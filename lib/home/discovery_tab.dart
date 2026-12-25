@@ -13,11 +13,13 @@ class DiscoveryTab extends ConsumerWidget {
   final bool recommended;
   final String city;
   final String kind;
+  final String platform;
   final Set<Job> saved;
   final Widget searchField;
   final ValueChanged<bool> onRecommendedChanged;
   final ValueChanged<String> onCityChanged;
   final ValueChanged<String> onKindChanged;
+  final ValueChanged<String> onPlatformChanged;
   final ValueChanged<Job> onBookmark;
   final Widget Function(Job) favoriteButton;
   final ValueChanged<Job> onShowJob;
@@ -35,11 +37,13 @@ class DiscoveryTab extends ConsumerWidget {
     required this.recommended,
     required this.city,
     required this.kind,
+    required this.platform,
     required this.saved,
     required this.searchField,
     required this.onRecommendedChanged,
     required this.onCityChanged,
     required this.onKindChanged,
+    required this.onPlatformChanged,
     required this.onBookmark,
     required this.favoriteButton,
     required this.onShowJob,
@@ -66,11 +70,18 @@ class DiscoveryTab extends ConsumerWidget {
     final Map prefs =
         savedPrefs ??
         {'技术关键词': ref.read(storage)?.getString('ui.keywords') ?? ''};
+    final platforms = <String>{
+      for (final j in allJobs)
+        if ((cat.detailFor(j)?.platform ?? '').isNotEmpty)
+          cat.detailFor(j)!.platform,
+      if (platform != '平台') platform,
+    };
     final list = allJobs
         .where(
           (j) =>
               (city == '城市' || city == j.$3) &&
               (kind == '类型' || kind == j.$4) &&
+              (platform == '平台' || cat.detailFor(j)?.platform == platform) &&
               (j.$1 + j.$2).toLowerCase().contains(q) &&
               (!recommended || matchesJob(j, prefs)),
         )
@@ -155,22 +166,44 @@ class DiscoveryTab extends ConsumerWidget {
                               () => onRecommendedChanged(false),
                               selected: !recommended,
                             ),
-                            pill(city, () async {
-                              final s = await choose(context, '城市', [
-                                '城市',
-                                ...allJobs.map((j) => j.$3).toSet(),
-                              ], city);
-                              if (s != null) onCityChanged(s);
-                            }, icon: Icons.expand_more_rounded),
-                            pill(kind, () async {
-                              final s = await choose(context, '招聘类型', [
-                                '类型',
-                                '校招',
-                                '社招',
-                                '实习',
-                              ], kind);
-                              if (s != null) onKindChanged(s);
-                            }, icon: Icons.expand_more_rounded),
+                            pill(
+                              city,
+                              () async {
+                                final s = await choose(context, '城市', [
+                                  '城市',
+                                  ...allJobs.map((j) => j.$3).toSet(),
+                                ], city);
+                                if (s != null) onCityChanged(s);
+                              },
+                              selected: city != '城市',
+                              icon: Icons.expand_more_rounded,
+                            ),
+                            pill(
+                              kind,
+                              () async {
+                                final s = await choose(context, '招聘类型', [
+                                  '类型',
+                                  '校招',
+                                  '社招',
+                                  '实习',
+                                ], kind);
+                                if (s != null) onKindChanged(s);
+                              },
+                              selected: kind != '类型',
+                              icon: Icons.expand_more_rounded,
+                            ),
+                            pill(
+                              platform,
+                              () async {
+                                final s = await choose(context, '招聘平台', [
+                                  '平台',
+                                  ...platforms,
+                                ], platform);
+                                if (s != null) onPlatformChanged(s);
+                              },
+                              selected: platform != '平台',
+                              icon: Icons.expand_more_rounded,
+                            ),
                             pill(
                               saved.isEmpty ? '收藏' : '收藏 ${saved.length}',
                               () async {
@@ -249,6 +282,18 @@ class DiscoveryTab extends ConsumerWidget {
                                     selected: true,
                                     icon: Icons.sync_rounded,
                                   ),
+                                if (city != '城市' ||
+                                    kind != '类型' ||
+                                    platform != '平台')
+                                  pill(
+                                    '重置筛选',
+                                    () {
+                                      onCityChanged('城市');
+                                      onKindChanged('类型');
+                                      onPlatformChanged('平台');
+                                    },
+                                    icon: Icons.restart_alt_rounded,
+                                  ),
                                 pill(
                                   '手动新增投递',
                                   () => onEdit(),
@@ -280,8 +325,8 @@ class DiscoveryTab extends ConsumerWidget {
                           j.$4,
                           if (detail != null && detail.salary.isNotEmpty)
                             detail.salary,
-                          if (detail != null && detail.sourceName.isNotEmpty)
-                            detail.sourceName,
+                          if (detail != null && detail.platform.isNotEmpty)
+                            detail.platform,
                         ].join(' · ');
                         return Material(
                           type: MaterialType.transparency,

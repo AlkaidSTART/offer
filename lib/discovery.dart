@@ -215,8 +215,8 @@ class JobPage extends ConsumerWidget {
                 MiniTag(j.$4, fg: p.accentInk, bg: p.accentSoft),
                 if (detail != null && detail.salary.isNotEmpty)
                   MiniTag(detail.salary, fg: p.stageOffer, bg: p.stageOffer.withValues(alpha: 0.12)),
-                if (detail != null && detail.sourceName.isNotEmpty)
-                  MiniTag(detail.sourceName),
+                if (detail != null && detail.platform.isNotEmpty)
+                  MiniTag(detail.platform),
                 if (detail != null && detail.category.isNotEmpty)
                   MiniTag(detail.category),
               ],

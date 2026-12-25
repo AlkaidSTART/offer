@@ -26,7 +26,7 @@ class _WelcomeState extends ConsumerState<Welcome> {
           SizedBox(height: MediaQuery.sizeOf(context).height * 0.03),
           heroArt(Icons.work_outline_rounded),
           Text(
-            '欢迎使用 Offer',
+            '欢迎使用 OfferBird',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontWeight: FontWeight.w700,

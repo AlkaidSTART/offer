@@ -1,17 +1,17 @@
 <div align="center">
 
-# Offer
+# OfferBird
 
 **一款面向个人求职者的开源求职进度与岗位管理应用**
 
 本地优先 · 无需注册 · 无广告 · 无埋点 — 把每一次投递、每一场面试、每一个 Offer 都理得清清楚楚
 
-[![Release](https://img.shields.io/github/v/release/AlkaidSTART/offer?include_prereleases&style=flat-square&color=1d1d1f)](https://github.com/AlkaidSTART/offer/releases)
-[![Build & Release](https://img.shields.io/github/actions/workflow/status/AlkaidSTART/offer/build-release.yml?style=flat-square&label=build)](https://github.com/AlkaidSTART/offer/actions/workflows/build-release.yml)
-[![Daily Jobs](https://img.shields.io/github/actions/workflow/status/AlkaidSTART/offer/collect-jobs.yml?style=flat-square&label=jobs%20sync)](https://github.com/AlkaidSTART/offer/actions/workflows/collect-jobs.yml)
+[![Release](https://img.shields.io/github/v/release/AlkaidSTART/offerbird?include_prereleases&style=flat-square&color=1d1d1f)](https://github.com/AlkaidSTART/offerbird/releases)
+[![Build & Release](https://img.shields.io/github/actions/workflow/status/AlkaidSTART/offerbird/build-release.yml?style=flat-square&label=build)](https://github.com/AlkaidSTART/offerbird/actions/workflows/build-release.yml)
+[![Daily Jobs](https://img.shields.io/github/actions/workflow/status/AlkaidSTART/offerbird/collect-jobs.yml?style=flat-square&label=jobs%20sync)](https://github.com/AlkaidSTART/offerbird/actions/workflows/collect-jobs.yml)
 [![Flutter](https://img.shields.io/badge/Flutter-3.50%2B-02569B?style=flat-square&logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.14%2B-0175C2?style=flat-square&logo=dart&logoColor=white)](https://dart.dev)
-[![License: MIT](https://img.shields.io/github/license/AlkaidSTART/offer?style=flat-square&color=34c759)](LICENSE)
+[![License: MIT](https://img.shields.io/github/license/AlkaidSTART/offerbird?style=flat-square&color=34c759)](LICENSE)
 
 [界面预览](#界面预览) · [核心特性](#核心特性) · [下载与安装](#下载与安装) · [本地开发](#本地开发) · [参与贡献](#参与贡献) · [相关文档](#相关文档)
 
@@ -21,7 +21,7 @@
 
 ## 简介
 
-校招、实习或社招期间同时投递几十家公司时，表格容易乱、群消息容易漏、笔面试时间容易记混。**Offer** 基于 Flutter 构建（主要面向 Android / iOS），专注解决个人求职中最核心的四个问题：
+校招、实习或社招期间同时投递几十家公司时，表格容易乱、群消息容易漏、笔面试时间容易记混。**OfferBird** 基于 Flutter 构建（主要面向 Android / iOS），专注解决个人求职中最核心的四个问题：
 
 - **记下来**：只需填公司名即可快速建卡，同一家公司投多个岗位、同一岗位跨批次重投都能独立追踪。
 - **跟得住**：首页实时面试倒计时 + 每条投递完整时间线，长按拖拽或点按即可推进阶段，笔面试日程一键写入系统日历。
@@ -73,7 +73,7 @@
 
 ## 下载与安装
 
-前往 [**Releases**](https://github.com/AlkaidSTART/offer/releases) 页面获取最新构建产物：
+前往 [**Releases**](https://github.com/AlkaidSTART/offerbird/releases) 页面获取最新构建产物：
 
 - **Android**：下载 `.apk` 安装包直接安装（支持 Android 7.0+）。
 - **iOS**：下载 `.ipa` 文件，通过签名工具（如 AltStore / SideStore / Sideloadly）或自建证书安装。
@@ -97,8 +97,8 @@
 
 ```bash
 # 1. 克隆仓库
-git clone https://github.com/AlkaidSTART/offer.git
-cd offer
+git clone https://github.com/AlkaidSTART/offerbird.git
+cd offerbird
 
 # 2. 安装依赖
 flutter pub get
@@ -124,7 +124,7 @@ flutter test
 ### 目录结构
 
 ```text
-offer/
+offerbird/
 ├── lib/
 │   ├── main.dart              # 应用入口、主题与路由配置
 │   ├── model.dart             # 投递记录、批次、状态、倒计时数据模型与持久化

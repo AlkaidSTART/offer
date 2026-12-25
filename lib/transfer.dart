@@ -157,7 +157,7 @@ class TransferPage extends ConsumerWidget {
                   mimeType: json ? 'application/json' : 'text/csv',
                 ),
               ],
-              fileNameOverrides: ['Offer.$ext'],
+              fileNameOverrides: ['OfferBird.$ext'],
               sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
             ),
           );

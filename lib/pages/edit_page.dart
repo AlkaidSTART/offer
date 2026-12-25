@@ -183,7 +183,7 @@ class _EditState extends ConsumerState<EditPage>
     final formChannel = read('channel');
     final effectiveChannel = formChannel.isNotEmpty
         ? formChannel
-        : (detail?.sourceName ?? '');
+        : (detail?.platform ?? '');
     final nextInfo = {
       ...?old?.info,
       if (old == null) 'date': recorded.toLocal().toString().substring(0, 10),
