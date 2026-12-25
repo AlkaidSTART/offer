@@ -254,6 +254,8 @@ void main() {
     expect(find.text('前端开发工程师'), findsOneWidget);
 
     // Open platform chooser and select 牛客.
+    await t.ensureVisible(find.text('平台'));
+    await t.pumpAndSettle();
     await t.tap(find.text('平台'));
     await t.pumpAndSettle();
     expect(find.text('招聘平台'), findsOneWidget);
