@@ -1139,14 +1139,14 @@ class _LiquidTabBarState extends State<LiquidTabBar>
               borderRadius: BorderRadius.circular(999),
               boxShadow: [
                 BoxShadow(
-                  color: p.shadow.withValues(alpha: 0.09),
-                  blurRadius: 24,
-                  offset: const Offset(0, 8),
-                  spreadRadius: -6,
+                  color: p.shadow.withValues(alpha: 0.08),
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
+                  spreadRadius: -4,
                 ),
                 BoxShadow(
-                  color: p.shadow.withValues(alpha: 0.045),
-                  blurRadius: 6,
+                  color: p.shadow.withValues(alpha: 0.04),
+                  blurRadius: 4,
                   offset: const Offset(0, 1.5),
                 ),
               ],
@@ -1154,33 +1154,18 @@ class _LiquidTabBarState extends State<LiquidTabBar>
             child: ClipRRect(
               borderRadius: BorderRadius.circular(999),
               child: RepaintBoundary(
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(
-                    sigmaX: 12,
-                    sigmaY: 12,
-                    tileMode: TileMode.clamp,
-                  ),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(999),
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [p.navTop, p.navBottom],
-                      ),
-                      border: Border.all(color: p.navBorder, width: 0.75),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [p.navTop, p.navBottom],
                     ),
-                    // Subtle inner hairline for clean transparent glass edge
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.35),
-                          width: 0.8,
-                        ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(4.0),
+                    border: Border.all(color: p.navBorder, width: 0.75),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4.0),
                         child: LayoutBuilder(
                           builder: (context, constraints) {
                             final slotWidth = constraints.maxWidth / count;
@@ -1348,7 +1333,7 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                   return Stack(
                                     clipBehavior: Clip.none,
                                     children: [
-                                      // Pure, clean translucent sliding glass pill
+                                      // Clean sliding indicator pill
                                       Positioned(
                                         left: leftPx,
                                         top: vInset,
@@ -1368,88 +1353,17 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                                 begin: Alignment.topCenter,
                                                 end: Alignment.bottomCenter,
                                                 colors: [
-                                                  p.navIndicatorTop.withValues(
-                                                    alpha: lerpDouble(
-                                                      p.navIndicatorTop.a,
-                                                      0.55,
-                                                      lift,
-                                                    )!,
-                                                  ),
-                                                  p.navIndicatorBottom
-                                                      .withValues(
-                                                        alpha: lerpDouble(
-                                                          p
-                                                              .navIndicatorBottom
-                                                              .a,
-                                                          0.36,
-                                                          lift,
-                                                        )!,
-                                                      ),
+                                                  Color.lerp(
+                                                    p.navIndicatorTop,
+                                                    p.navIndicatorBottom,
+                                                    lift * 0.4,
+                                                  )!,
+                                                  p.navIndicatorBottom,
                                                 ],
                                               ),
                                               border: Border.all(
                                                 color: p.navIndicatorBorder,
-                                                width: 0.9,
-                                              ),
-                                              boxShadow: [
-                                                BoxShadow(
-                                                  color: Colors.black
-                                                      .withValues(
-                                                        alpha: lerpDouble(
-                                                          0.055,
-                                                          0.095,
-                                                          lift,
-                                                        )!,
-                                                      ),
-                                                  blurRadius: lerpDouble(
-                                                    10,
-                                                    16,
-                                                    lift,
-                                                  )!,
-                                                  offset: Offset(
-                                                    0,
-                                                    lerpDouble(
-                                                      2.0,
-                                                      4.0,
-                                                      lift,
-                                                    )!,
-                                                  ),
-                                                  spreadRadius: -2,
-                                                ),
-                                                BoxShadow(
-                                                  color: Colors.black
-                                                      .withValues(alpha: 0.025),
-                                                  blurRadius: 2,
-                                                  offset: const Offset(0, 0.5),
-                                                ),
-                                              ],
-                                            ),
-                                            child: DecoratedBox(
-                                              decoration: BoxDecoration(
-                                                borderRadius:
-                                                    BorderRadius.circular(999),
-                                                gradient: LinearGradient(
-                                                  begin: Alignment.topCenter,
-                                                  end: Alignment.bottomCenter,
-                                                  stops: const [0.0, 0.45, 1.0],
-                                                  colors: [
-                                                    Colors.white.withValues(
-                                                      alpha: lerpDouble(
-                                                        0.28,
-                                                        0.48,
-                                                        lift,
-                                                      )!,
-                                                    ),
-                                                    Colors.white.withValues(
-                                                      alpha: lerpDouble(
-                                                        0.06,
-                                                        0.14,
-                                                        lift,
-                                                      )!,
-                                                    ),
-                                                    Colors.transparent,
-                                                  ],
-                                                ),
+                                                width: 0.75,
                                               ),
                                             ),
                                           ),
@@ -1517,9 +1431,7 @@ class _LiquidTabBarState extends State<LiquidTabBar>
               ),
             ),
           ),
-        ),
-      ),
-    );
+        );
   }
 }
 
