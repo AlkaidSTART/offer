@@ -42,6 +42,37 @@ class _FakeAdapter implements HttpClientAdapter {
 }
 
 void main() {
+  test('resolveCurrentAppVersion prefers explicit define, then package version, then fallback', () {
+    expect(
+      resolveCurrentAppVersion(
+        packageVersion: '1.0.8',
+        definedVersion: '1.0.9',
+      ),
+      '1.0.9',
+    );
+    expect(
+      resolveCurrentAppVersion(
+        packageVersion: '1.0.8',
+        definedVersion: '',
+      ),
+      '1.0.8',
+    );
+    expect(
+      resolveCurrentAppVersion(
+        packageVersion: '  ',
+        definedVersion: '  ',
+      ),
+      '1.0.0',
+    );
+    expect(
+      resolveCurrentAppVersion(
+        packageVersion: null,
+        definedVersion: '',
+      ),
+      '1.0.0',
+    );
+  });
+
   test('isVersionNewer compares semver and build tags accurately', () {
     expect(isVersionNewer('v1.0.6', '1.0.0'), isTrue);
     expect(isVersionNewer('v1.0.10', '1.0.6'), isTrue);

@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'glass.dart';
 import 'model.dart';
 import 'notifications.dart';
 import 'router.dart';
+import 'update.dart';
 
 export 'home/home_page.dart';
 export 'router.dart';
@@ -15,9 +17,19 @@ export 'router.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
+  String? packageVersion;
+  try {
+    packageVersion = (await PackageInfo.fromPlatform()).version;
+  } catch (_) {}
+  final resolvedVersion = resolveCurrentAppVersion(
+    packageVersion: packageVersion,
+  );
   runApp(
     ProviderScope(
-      overrides: [storage.overrideWithValue(prefs)],
+      overrides: [
+        storage.overrideWithValue(prefs),
+        appVersionProvider.overrideWithValue(resolvedVersion),
+      ],
       child: const MyApp(),
     ),
   );

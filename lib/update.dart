@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -15,12 +16,31 @@ const appReleasesUrl = 'https://github.com/AlkaidSTART/offerbird/releases';
 const appLatestReleaseApiUrl =
     'https://api.github.com/repos/AlkaidSTART/offerbird/releases/latest';
 
+const _definedAppVersion = String.fromEnvironment('APP_VERSION');
+
 /// Current app version injected by CI via `--dart-define=APP_VERSION=...`,
 /// falling back to `pubspec.yaml` default `1.0.0`.
 const currentAppVersion = String.fromEnvironment(
   'APP_VERSION',
   defaultValue: '1.0.0',
 );
+
+/// Resolves the effective current app version.
+///
+/// Precedence:
+/// 1. Explicit `--dart-define=APP_VERSION=...` (when non-empty)
+/// 2. Runtime package version from `PackageInfo.fromPlatform().version`
+/// 3. Fallback `'1.0.0'`
+String resolveCurrentAppVersion({
+  String? packageVersion,
+  String definedVersion = _definedAppVersion,
+}) {
+  final defined = definedVersion.trim();
+  if (defined.isNotEmpty) return defined;
+  final pkg = packageVersion?.trim() ?? '';
+  if (pkg.isNotEmpty) return pkg;
+  return '1.0.0';
+}
 
 const _updateCacheKey = 'app.update.cache.v1';
 const _dismissedVersionKey = 'app.update.dismissed.v1';
@@ -251,7 +271,8 @@ final updateDio = Provider<Dio>(
 final appVersionProvider = Provider<String>((ref) => currentAppVersion);
 
 /// Whether to automatically check for updates on launch.
-final updateAutoCheckProvider = Provider<bool>((ref) => true);
+/// Disabled in debug mode so local development builds aren't interrupted by release prompts.
+final updateAutoCheckProvider = Provider<bool>((ref) => !kDebugMode);
 
 /// URL opener function. Overridable in tests.
 final releaseUrlLauncherProvider = Provider<Future<bool> Function(Uri)>(
