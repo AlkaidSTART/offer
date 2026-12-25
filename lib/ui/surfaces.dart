@@ -31,7 +31,7 @@ class Surface extends StatelessWidget {
 
 BoxDecoration glassDecoration(
   BuildContext context, {
-  double radius = 16,
+  double radius = 18,
   Color? color,
   bool blur = false,
   Color? borderColor,
@@ -58,7 +58,7 @@ class Glass extends StatelessWidget {
   const Glass(
     this.child, {
     super.key,
-    this.radius = 16,
+    this.radius = 18,
     this.blur = false,
     this.color,
     this.borderColor,
@@ -67,9 +67,7 @@ class Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = paletteOf(context);
-    final box = AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
+    final box = DecoratedBox(
       decoration: glassDecoration(
         context,
         radius: radius,
@@ -109,6 +107,41 @@ class Glass extends StatelessWidget {
   }
 }
 
+/// Signature minimalist neutral squircle icon container.
+class IconBadge extends StatelessWidget {
+  final IconData icon;
+  final double size;
+  final double iconSize;
+  final double radius;
+  final Color? color;
+  final Color? backgroundColor;
+
+  const IconBadge(
+    this.icon, {
+    super.key,
+    this.size = 36,
+    this.iconSize = 19,
+    this.radius = 12,
+    this.color,
+    this.backgroundColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = paletteOf(context);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: backgroundColor ?? p.track,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      alignment: Alignment.center,
+      child: Icon(icon, size: iconSize, color: color ?? p.textPrimary),
+    );
+  }
+}
+
 class Logo extends ConsumerWidget {
   final String name;
   final Color? colorOverride;
@@ -116,11 +149,18 @@ class Logo extends ConsumerWidget {
   const Logo(this.name, {this.colorOverride, this.size = 42, super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final opts = ref.watch(settings);
-    final savedColors = opts['companyColors'];
-    final hasCustomColor =
-        colorOverride != null ||
-        (savedColors is Map && savedColors.containsKey(name));
+    final customColor = ref.watch(
+      settings.select((opts) {
+        final savedColors = opts['companyColors'];
+        if (savedColors is Map) {
+          final raw = savedColors[name];
+          if (raw is int) return raw;
+          if (raw is num) return raw.toInt();
+        }
+        return null;
+      }),
+    );
+    final hasCustomColor = colorOverride != null || customColor != null;
     final key = hasCustomColor
         ? null
         : const {
@@ -130,7 +170,11 @@ class Logo extends ConsumerWidget {
             '网易': 'netease',
           }[name];
     final p = paletteOf(context);
-    final avatarColor = colorOverride ?? companyColorFor(name, opts);
+    final avatarColor =
+        colorOverride ??
+        (customColor != null
+            ? Color(customColor)
+            : Color(companyPalette[name.hashCode.abs() % companyPalette.length]));
     final radius = size * 0.27;
     return Container(
       width: size,

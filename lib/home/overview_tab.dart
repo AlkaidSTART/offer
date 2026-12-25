@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../countdown.dart';
 import '../glass.dart';
-import '../haptics.dart';
 import '../model.dart';
 import '../motion.dart';
 import 'record_card.dart';
@@ -38,10 +37,10 @@ class OverviewTab extends ConsumerWidget {
         haptic: true,
         child: Glass(
           InkWell(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
             onTap: () => onSelectTab(1),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(13, 13, 13, 13),
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -70,7 +69,7 @@ class OverviewTab extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   AnimatedNumber(
                     value,
                     style: TextStyle(
@@ -86,45 +85,9 @@ class OverviewTab extends ConsumerWidget {
               ),
             ),
           ),
-          radius: 16,
+          radius: 18,
         ),
       ),
-    );
-
-    Widget quickActionTile({
-      required IconData icon,
-      required String title,
-      required String subtitle,
-      required VoidCallback onTap,
-    }) => ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
-      leading: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: p.track,
-          borderRadius: BorderRadius.circular(11),
-        ),
-        alignment: Alignment.center,
-        child: Icon(icon, color: p.textPrimary, size: 19),
-      ),
-      title: Text(
-        title,
-        style: TextStyle(
-          color: p.textPrimary,
-          fontWeight: FontWeight.w600,
-          fontSize: 15,
-        ),
-      ),
-      subtitle: Text(
-        subtitle,
-        style: TextStyle(color: p.textSecondary, fontSize: 12),
-      ),
-      trailing: Icon(Icons.chevron_right_rounded, color: p.textTertiary),
-      onTap: () {
-        Haptics.tick();
-        onTap();
-      },
     );
 
     return ListView(
@@ -192,19 +155,11 @@ class OverviewTab extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
               child: Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: p.track,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.timer_outlined,
-                      color: p.textPrimary,
-                      size: 20,
-                    ),
+                  const IconBadge(
+                    Icons.timer_outlined,
+                    size: 40,
+                    iconSize: 20,
+                    radius: 12,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -241,27 +196,6 @@ class OverviewTab extends ConsumerWidget {
             ),
             radius: 18,
           ).enter(index: 1),
-        section('接下来'),
-        group([
-          quickActionTile(
-            icon: Icons.edit_note_rounded,
-            title: '记录一次投递',
-            subtitle: '快速归档新公司与岗位进度',
-            onTap: () => onEdit(),
-          ),
-          quickActionTile(
-            icon: Icons.event_available_rounded,
-            title: '新增面试安排',
-            subtitle: '直接设定面试轮次与倒计时',
-            onTap: () => onEdit(target: '面试中'),
-          ),
-          quickActionTile(
-            icon: Icons.list_alt_rounded,
-            title: '查看所有申请',
-            subtitle: '按阶段浏览、搜索与拖拽推进',
-            onTap: () => onSelectTab(1),
-          ),
-        ]).enter(index: 2),
         section(
           '最近申请',
           trailing: TextButton(

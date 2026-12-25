@@ -14,7 +14,7 @@ Widget group(List<Widget> rows) => Builder(
           for (final (index, row) in rows.indexed) ...[
             if (index > 0)
               Divider(
-                indent: 68,
+                indent: 64,
                 endIndent: 16,
                 height: 0.6,
                 thickness: 0.6,
@@ -144,14 +144,15 @@ Widget pill(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(11),
+          borderRadius: BorderRadius.circular(999),
           color: bg,
           border: Border.all(color: border, width: 1.0),
           boxShadow: [
             BoxShadow(
-              color: p.shadow.withValues(alpha: selected ? 0.10 : 0.03),
-              blurRadius: selected ? 6 : 2,
-              offset: const Offset(0, 1.5),
+              color: p.shadow.withValues(alpha: selected ? 0.12 : 0.05),
+              blurRadius: selected ? 8 : 4,
+              offset: const Offset(0, 2),
+              spreadRadius: -1,
             ),
           ],
         ),
@@ -162,11 +163,9 @@ Widget pill(
             style: TextButton.styleFrom(
               foregroundColor: fg,
               minimumSize: const Size(44, 34),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 13),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(11),
-              ),
+              shape: const StadiumBorder(),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -345,22 +344,29 @@ Widget setting(
   String value,
   VoidCallback? tap, {
   Color? iconColor,
+  String? subtitle,
 }) => Builder(
   builder: (context) {
     final p = paletteOf(context);
-    final leadingWidget = Icon(icon, color: p.textSecondary, size: 20);
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-      leading: leadingWidget,
-      minLeadingWidth: 24,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      leading: IconBadge(icon, size: 36, iconSize: 18, radius: 11),
       title: Text(
         label,
         style: TextStyle(
-          fontWeight: FontWeight.w500,
-          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          fontSize: 14.5,
           color: p.textPrimary,
         ),
       ),
+      subtitle: subtitle == null
+          ? null
+          : Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: p.textSecondary),
+            ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -373,7 +379,7 @@ Widget setting(
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: p.textSecondary,
-                  fontSize: 13.5,
+                  fontSize: 13,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
@@ -418,7 +424,7 @@ Widget findBox(String hint, ValueChanged<String> onChanged) => Builder(
         ),
         onChanged: onChanged,
       ),
-      radius: 14,
+      radius: 18,
     );
   },
 );

@@ -34,8 +34,31 @@ class _LiveCountdownCardState extends State<LiveCountdownCard> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _now = DateTime.now());
+    _scheduleNextTick();
+  }
+
+  @override
+  void didUpdateWidget(covariant LiveCountdownCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item.targetAt != widget.item.targetAt) {
+      _now = DateTime.now();
+      _scheduleNextTick();
+    }
+  }
+
+  void _scheduleNextTick() {
+    _timer?.cancel();
+    final diff = widget.item.targetAt.difference(_now);
+    // Stop ticking once past the 2-hour ongoing window.
+    if (diff.isNegative && diff.abs().inHours >= 2) return;
+    // Tick every second only when seconds are visible (< 24h); otherwise wake on minute boundaries.
+    final delay = (!diff.isNegative && diff.inDays > 0)
+        ? Duration(seconds: (diff.inSeconds % 60).clamp(1, 60))
+        : const Duration(seconds: 1);
+    _timer = Timer(delay, () {
+      if (!mounted) return;
+      setState(() => _now = DateTime.now());
+      _scheduleNextTick();
     });
   }
 
@@ -105,10 +128,11 @@ class _LiveCountdownCardState extends State<LiveCountdownCard> {
 
     final badgeColor = isUrgent || isOngoing ? p.danger : p.accent;
 
-    return PressScale(
-      scale: 0.985,
-      haptic: true,
-      child: Glass(
+    return RepaintBoundary(
+      child: PressScale(
+        scale: 0.985,
+        haptic: true,
+        child: Glass(
         InkWell(
           borderRadius: BorderRadius.circular(20),
           onTap: widget.onTap,
@@ -119,22 +143,54 @@ class _LiveCountdownCardState extends State<LiveCountdownCard> {
               children: [
                 Row(
                   children: [
-                    StatusBadge(statusTag, color: badgeColor),
-                    const SizedBox(width: 8),
+                    IconBadge(
+                      widget.item.isCustom
+                          ? Icons.timer_outlined
+                          : Icons.event_available_rounded,
+                      size: 36,
+                      iconSize: 19,
+                      radius: 12,
+                    ),
+                    const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        formatRelativeTime(widget.item.targetAt),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: p.textSecondary,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.item.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.3,
+                              color: p.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            [
+                              if (widget.item.subtitle.isNotEmpty)
+                                widget.item.subtitle,
+                              formatRelativeTime(widget.item.targetAt),
+                            ].join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: p.textSecondary,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    if (widget.onEdit != null)
+                    const SizedBox(width: 8),
+                    StatusBadge(statusTag, color: badgeColor),
+                    if (widget.onEdit != null) ...[
+                      const SizedBox(width: 2),
                       IconButton(
                         tooltip: '编辑倒计时',
                         visualDensity: VisualDensity.compact,
@@ -153,32 +209,9 @@ class _LiveCountdownCardState extends State<LiveCountdownCard> {
                           widget.onEdit!();
                         },
                       ),
+                    ],
                   ],
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  widget.item.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.5,
-                    color: p.textPrimary,
-                  ),
-                ),
-                if (widget.item.subtitle.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    widget.item.subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      color: p.textSecondary,
-                    ),
-                  ),
-                ],
                 const SizedBox(height: 14),
                 Row(
                   spacing: 8,
@@ -200,6 +233,7 @@ class _LiveCountdownCardState extends State<LiveCountdownCard> {
         ),
         radius: 20,
       ),
+    ),
     );
   }
 }
@@ -221,21 +255,11 @@ class CountdownCompactTile extends StatelessWidget {
     final accent = Color(item.colorValue);
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      leading: Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(
-          color: p.track,
-          borderRadius: BorderRadius.circular(11),
-        ),
-        alignment: Alignment.center,
-        child: Icon(
-          item.isCustom
-              ? Icons.timer_outlined
-              : Icons.event_available_rounded,
-          color: p.textPrimary,
-          size: 19,
-        ),
+      leading: IconBadge(
+        item.isCustom ? Icons.timer_outlined : Icons.event_available_rounded,
+        size: 38,
+        iconSize: 19,
+        radius: 12,
       ),
       title: Text(
         item.title,
@@ -368,19 +392,11 @@ class _CountdownEditorSheetState extends ConsumerState<_CountdownEditorSheet> {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: Color(selectedColor).withValues(alpha: 0.26),
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.timer_outlined,
-                      color: legibleInkOf(Color(selectedColor)),
-                      size: 20,
-                    ),
+                  const IconBadge(
+                    Icons.timer_outlined,
+                    size: 38,
+                    iconSize: 20,
+                    radius: 12,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -477,9 +493,15 @@ class _CountdownEditorSheetState extends ConsumerState<_CountdownEditorSheet> {
               const SizedBox(height: 14),
               Glass(
                 ListTile(
-                  leading: Icon(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 4,
+                  ),
+                  leading: const IconBadge(
                     Icons.schedule_rounded,
-                    color: legibleInkOf(Color(selectedColor)),
+                    size: 36,
+                    iconSize: 18,
+                    radius: 11,
                   ),
                   title: Text(
                     '目标时间',
@@ -506,7 +528,7 @@ class _CountdownEditorSheetState extends ConsumerState<_CountdownEditorSheet> {
                   ),
                   onTap: _pickDateTime,
                 ),
-                radius: 14,
+                radius: 18,
               ),
               const SizedBox(height: 10),
               Wrap(
@@ -514,14 +536,10 @@ class _CountdownEditorSheetState extends ConsumerState<_CountdownEditorSheet> {
                 runSpacing: 8,
                 children: [
                   for (final (label, dt) in _presets())
-                    ActionChip(
-                      label: Text(label, style: const TextStyle(fontSize: 12)),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () {
-                        Haptics.tick();
-                        setState(() => targetAt = dt);
-                      },
-                    ),
+                    pill(label, () {
+                      Haptics.tick();
+                      setState(() => targetAt = dt);
+                    }),
                 ],
               ),
               const SizedBox(height: 14),

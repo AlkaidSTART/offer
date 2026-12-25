@@ -233,7 +233,6 @@ class FocusBanner extends ConsumerWidget {
     if (upcoming.isNotEmpty) {
       final next = upcoming.first;
       final accent = Color(next.colorValue);
-      final ink = legibleInkOf(accent);
       final rel = formatRelativeTime(next.targetAt);
       final remain = formatCountdownCompact(next.targetAt);
       return Padding(
@@ -243,7 +242,7 @@ class FocusBanner extends ConsumerWidget {
           haptic: true,
           child: Glass(
             InkWell(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(18),
               onTap: () {
                 if (next.application != null) {
                   onOpenTimeline(next.application!);
@@ -251,83 +250,62 @@ class FocusBanner extends ConsumerWidget {
                   showCountdownEditor(context, ref, existing: next.custom);
                 }
               },
-              child: IntrinsicHeight(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(width: 4, color: accent),
+                    IconBadge(
+                      next.isCustom
+                          ? Icons.timer_outlined
+                          : Icons.event_available_rounded,
+                      size: 38,
+                      iconSize: 19,
+                      radius: 12,
+                    ),
+                    const SizedBox(width: 12),
                     Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                color: accent.withValues(alpha: 0.24),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              alignment: Alignment.center,
-                              child: Icon(
-                                next.isCustom
-                                    ? Icons.timer_outlined
-                                    : Icons.event_available_rounded,
-                                color: ink,
-                                size: 18,
-                              ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            next.subtitle.isEmpty
+                                ? next.title
+                                : '${next.subtitle} · ${next.title}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              color: p.textPrimary,
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    '下一场安排 · $rel',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: ink,
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    next.subtitle.isEmpty
-                                        ? next.title
-                                        : '${next.subtitle} · ${next.title}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      color: p.textPrimary,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '下一场安排 · $rel',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: p.textSecondary,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
-                            const SizedBox(width: 6),
-                            StatusBadge(remain, color: accent),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    StatusBadge(remain, color: accent),
                   ],
                 ),
               ),
             ),
-            radius: 16,
-            borderColor: accent.withValues(alpha: 0.42),
-            glowColor: accent,
+            radius: 18,
           ),
         ),
       );
@@ -338,7 +316,7 @@ class FocusBanner extends ConsumerWidget {
       return Padding(
         padding: const EdgeInsets.only(top: 12),
         child: PressScale(
-          scale: 0.98,
+          scale: 0.985,
           haptic: true,
           child: Glass(
             InkWell(
@@ -347,34 +325,56 @@ class FocusBanner extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
-                  vertical: 11,
+                  vertical: 12,
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.schedule_rounded, color: p.warning, size: 20),
-                    const SizedBox(width: 10),
+                    const IconBadge(
+                      Icons.schedule_rounded,
+                      size: 36,
+                      iconSize: 18,
+                      radius: 11,
+                    ),
+                    const SizedBox(width: 12),
                     Expanded(
-                      child: Text(
-                        '${stale.length} 条投递已等待 ≥ 7 天，点此跟进',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: p.warning,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${stale.length} 条投递已等待 ≥ 7 天',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: p.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '点此查看并跟进最新进度',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: p.textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    StatusBadge('待跟进', color: p.warning),
+                    const SizedBox(width: 2),
                     Icon(
                       Icons.chevron_right_rounded,
-                      color: p.warning,
+                      color: p.textTertiary,
                       size: 18,
                     ),
                   ],
                 ),
               ),
             ),
-            color: p.warningSoft,
             radius: 18,
           ),
         ),

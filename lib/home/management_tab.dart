@@ -46,7 +46,7 @@ class ManagementTab extends ConsumerWidget {
     final offerCount = list.where((a) => a.stage == 'Offer').length;
     final appliedCount = list.where((a) => a.stage != '待投递').length;
     final currentTheme = AppThemeMode.fromKey(
-      ref.watch(settings)['theme'] as String?,
+      ref.watch(settings.select((s) => s['theme'] as String?)),
     );
 
     Widget quickStat(String label, int val, {Color? valueColor}) => Expanded(
@@ -335,7 +335,7 @@ class ManagementTab extends ConsumerWidget {
                 color: p.textPrimary,
               ),
             ),
-            value: ref.watch(settings)['haptics'] != false,
+            value: ref.watch(settings.select((s) => s['haptics'] != false)),
             onChanged: (v) {
               Haptics.enabled = v;
               ref.read(settings.notifier).put('haptics', v);

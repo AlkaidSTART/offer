@@ -3,7 +3,6 @@ import 'dart:math' show pi;
 
 import 'package:animations/animations.dart';
 import 'package:confetti/confetti.dart';
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -260,7 +259,7 @@ class _HomeState extends ConsumerState<Home> {
                 ),
         ),
       ),
-      radius: 14,
+      radius: 18,
     );
   }
 
@@ -459,23 +458,23 @@ class _HomeState extends ConsumerState<Home> {
               items: const [
                 LiquidTabItem(
                   label: '概览',
-                  icon: CupertinoIcons.layers,
-                  activeIcon: CupertinoIcons.layers_fill,
+                  icon: Icons.layers_outlined,
+                  activeIcon: Icons.layers_rounded,
                 ),
                 LiquidTabItem(
                   label: '申请',
-                  icon: CupertinoIcons.doc_text,
-                  activeIcon: CupertinoIcons.doc_text_fill,
+                  icon: Icons.description_outlined,
+                  activeIcon: Icons.description_rounded,
                 ),
                 LiquidTabItem(
                   label: '发现',
-                  icon: CupertinoIcons.compass,
-                  activeIcon: CupertinoIcons.compass_fill,
+                  icon: Icons.explore_outlined,
+                  activeIcon: Icons.explore_rounded,
                 ),
                 LiquidTabItem(
                   label: '我的',
-                  icon: CupertinoIcons.person,
-                  activeIcon: CupertinoIcons.person_fill,
+                  icon: Icons.person_outline_rounded,
+                  activeIcon: Icons.person_rounded,
                 ),
               ],
             ),
@@ -493,9 +492,17 @@ class _HomeState extends ConsumerState<Home> {
         setState(() => saved.addAll(matched));
       }
     });
-    final opts = ref.watch(settings);
+    ref.listen<bool>(
+      settings.select((s) => s['haptics'] != false),
+      (_, enabled) => Haptics.enabled = enabled,
+    );
+    if (tab == 1 || tab == 3) {
+      ref.watch(settings.select((s) => s['groups']));
+    }
+    if (tab == 3) {
+      ref.watch(settings.select((s) => (s['batches'], s['past'])));
+    }
     final p = paletteOf(context);
-    Haptics.enabled = opts['haptics'] != false;
     if (welcome) {
       return Welcome(
         () => setState(() {

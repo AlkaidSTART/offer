@@ -51,11 +51,31 @@ android {
 
     buildTypes {
         release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            // Exclude x86_64 emulator binaries from non-split release APKs.
+            val isSplitPerAbi = project.findProperty("split-per-abi")?.toString()?.toBoolean() == true
+            if (!isSplitPerAbi) {
+                ndk {
+                    abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+                }
+            }
             signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")
             }
+        }
+    }
+
+    packaging {
+        jniLibs {
+            // Compress native .so libraries inside the APK to reduce download size.
+            useLegacyPackaging = true
         }
     }
 }

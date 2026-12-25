@@ -137,7 +137,15 @@ class CatalogState {
   final bool loading;
   final String? error;
 
-  const CatalogState({
+  late final List<Job> jobs = List<Job>.unmodifiable([
+    for (final item in items) item.toJob(),
+  ]);
+
+  late final Map<String, CatalogJob> _byKey = {
+    for (final item in items) item.jobKey: item,
+  };
+
+  CatalogState({
     this.items = const [],
     this.news = const [],
     this.version,
@@ -146,15 +154,7 @@ class CatalogState {
     this.error,
   });
 
-  List<Job> get jobs => [for (final item in items) item.toJob()];
-
-  CatalogJob? detailFor(Job j) {
-    final key = '${j.$1}|${j.$2}|${j.$3}|${j.$4}';
-    for (final item in items) {
-      if (item.jobKey == key) return item;
-    }
-    return null;
-  }
+  CatalogJob? detailFor(Job j) => _byKey['${j.$1}|${j.$2}|${j.$3}|${j.$4}'];
 
   CatalogState copyWith({
     List<CatalogJob>? items,
@@ -209,10 +209,10 @@ class CatalogNotifier extends Notifier<CatalogState> {
 
   CatalogState _loadCache() {
     final raw = ref.read(storage)?.getString(_catalogCacheKey);
-    if (raw == null || raw.isEmpty) return const CatalogState();
+    if (raw == null || raw.isEmpty) return CatalogState();
     try {
       final map = jsonDecode(raw);
-      if (map is! Map) return const CatalogState();
+      if (map is! Map) return CatalogState();
       final items = _parseJobs(map['jobs']);
       final newsItems = _parseNews(map['news']);
       return CatalogState(
@@ -222,7 +222,7 @@ class CatalogNotifier extends Notifier<CatalogState> {
         generatedAt: DateTime.tryParse(map['generatedAt']?.toString() ?? ''),
       );
     } catch (_) {
-      return const CatalogState();
+      return CatalogState();
     }
   }
 

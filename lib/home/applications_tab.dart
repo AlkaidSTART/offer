@@ -221,35 +221,29 @@ class ApplicationsTab extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 22),
-                    FilledButton.icon(
-                      icon: const Icon(Icons.add_rounded, size: 20),
-                      onPressed: () {
-                        Haptics.tap();
-                        onEdit();
-                      },
-                      label: const Text('新增投递'),
-                    ),
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      icon: const Icon(
-                        Icons.event_available_outlined,
-                        size: 19,
+                    group([
+                      setting(
+                        Icons.add_task_rounded,
+                        '新增投递',
+                        '',
+                        () => onEdit(),
+                        subtitle: '记录公司、岗位与当前进度',
                       ),
-                      onPressed: () {
-                        Haptics.tap();
-                        onEdit(target: '面试中');
-                      },
-                      label: const Text('新增面试安排'),
-                    ),
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.explore_outlined, size: 19),
-                      onPressed: () {
-                        Haptics.tick();
-                        onSelectTab(2);
-                      },
-                      label: const Text('去发现岗位'),
-                    ),
+                      setting(
+                        Icons.event_available_rounded,
+                        '新增面试安排',
+                        '',
+                        () => onEdit(target: '面试中'),
+                        subtitle: '预约面试时间与轮次提醒',
+                      ),
+                      setting(
+                        Icons.explore_outlined,
+                        '去发现岗位',
+                        '',
+                        () => onSelectTab(2),
+                        subtitle: '浏览每日公开岗位与官网直达',
+                      ),
+                    ]),
                   ],
                 ),
             ],

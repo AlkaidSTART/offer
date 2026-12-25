@@ -28,7 +28,9 @@ class MyApp extends ConsumerWidget {
   const MyApp({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mode = AppThemeMode.fromKey(ref.watch(settings)['theme'] as String?);
+    final mode = AppThemeMode.fromKey(
+      ref.watch(settings.select((s) => s['theme'] as String?)),
+    );
     final p = AppPalette.resolve(mode);
     const brightness = Brightness.light;
     final scheme =
