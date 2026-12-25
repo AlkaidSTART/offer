@@ -5,6 +5,8 @@ import '../glass.dart';
 import '../haptics.dart';
 import '../model.dart';
 import '../motion.dart';
+import '../notification_sheet.dart';
+import '../notifications.dart';
 import '../router.dart';
 import 'record_card.dart';
 
@@ -46,6 +48,8 @@ class ManagementTab extends ConsumerWidget {
     final currentTheme = AppThemeMode.fromKey(
       ref.watch(settings.select((s) => s['theme'] as String?)),
     );
+    final pushEnabled = ref.watch(settings.select(pushEnabledOf));
+    final pushLeads = ref.watch(settings.select(pushLeadMinutesOf));
 
     Widget quickStat(String label, int val, {Color? valueColor}) => Expanded(
       child: InkWell(
@@ -245,6 +249,16 @@ class ManagementTab extends ConsumerWidget {
         ]),
         section('偏好与帮助', dotColor: p.dopamineButter),
         group([
+          setting(
+            Icons.notifications_active_outlined,
+            '本地推送提醒',
+            pushEnabled ? '已开启' : '未开启',
+            () => showNotificationSettingsSheet(context),
+            subtitle: pushEnabled
+                ? formatLeadMinutesSummary(pushLeads)
+                : '笔试、面试和倒计时开始前本地提醒',
+            iconColor: p.dopamineBlue,
+          ),
           setting(
             Icons.palette_outlined,
             '外观主题',

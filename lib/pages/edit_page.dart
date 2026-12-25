@@ -10,6 +10,8 @@ import '../discovery.dart';
 import '../glass.dart';
 import '../haptics.dart';
 import '../model.dart';
+import '../notification_sheet.dart';
+import '../notifications.dart';
 import '../settings.dart';
 
 class EditPage extends ConsumerStatefulWidget {
@@ -636,7 +638,7 @@ class _EditState extends ConsumerState<EditPage>
           ],
           if (!kIsWeb &&
               result == '已安排' &&
-              (stage == '面试中' || stage == '笔试'))
+              (stage == '面试中' || stage == '笔试')) ...[
             SwitchListTile.adaptive(
               title: const Text('添加到系统日历'),
               value: calendar,
@@ -645,6 +647,30 @@ class _EditState extends ConsumerState<EditPage>
                 setState(() => calendar = v);
               },
             ),
+            ListTile(
+              leading: Icon(
+                pushEnabledOf(opts)
+                    ? Icons.notifications_active_outlined
+                    : Icons.notifications_none_outlined,
+                color: pushEnabledOf(opts) ? p.accent : p.textSecondary,
+              ),
+              title: const Text(
+                '本地推送提醒',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(
+                pushEnabledOf(opts)
+                    ? '保存后自动按「${formatLeadMinutesSummary(pushLeadMinutesOf(opts))}」提醒'
+                    : '未开启，点此配置笔面试提醒',
+                style: TextStyle(fontSize: 12, color: p.textSecondary),
+              ),
+              trailing: Text(
+                pushEnabledOf(opts) ? '已开启  ›' : '去开启  ›',
+                style: TextStyle(color: p.textSecondary),
+              ),
+              onTap: () => showNotificationSettingsSheet(context),
+            ),
+          ],
           if (stage == '已结束') ...[
             select(
               '结束原因',

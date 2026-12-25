@@ -1,7 +1,9 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:animations/animations.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/physics.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -523,40 +525,68 @@ class LiquidTabBar extends StatefulWidget {
 }
 
 class _LiquidTabBarState extends State<LiquidTabBar>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 420),
-    value: 1,
+    with TickerProviderStateMixin {
+  static const _spring = SpringDescription(
+    mass: 1.0,
+    stiffness: 380.0,
+    damping: 28.0,
   );
-  late double _from = widget.index.toDouble();
-  late double _to = widget.index.toDouble();
-  double? _dragPos;
-  bool _pressing = false;
+  static const _springTolerance = Tolerance(distance: 1e-3, velocity: 1e-3);
+
+  late final AnimationController _posController = AnimationController.unbounded(
+    vsync: this,
+    value: widget.index.toDouble(),
+  );
+  late final AnimationController _pressController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 160),
+    reverseDuration: const Duration(milliseconds: 260),
+  );
+
+  bool _dragging = false;
+  double _dragVelocity = 0.0;
+  int? _pressedIndex;
 
   @override
   void didUpdateWidget(covariant LiquidTabBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.index != widget.index && _dragPos == null) {
-      _animateTo(widget.index.toDouble());
+    if (oldWidget.index != widget.index && !_dragging) {
+      _springTo(widget.index.toDouble());
     }
   }
 
-  void _animateTo(double target) {
-    _from = _currentCenter();
-    _to = target;
-    _controller.forward(from: 0);
+  void _springTo(double target, {double? velocity}) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _posController.value = target;
+      return;
+    }
+    final current = _posController.value;
+    final initialVelocity = velocity ?? _posController.velocity;
+    final simulation = SpringSimulation(
+      _spring,
+      current,
+      target,
+      initialVelocity,
+      tolerance: _springTolerance,
+    );
+    _posController.animateWith(simulation);
   }
 
-  double _currentCenter() {
-    if (_dragPos != null) return _dragPos!;
-    final t = Curves.easeOutCubic.transform(_controller.value);
-    return lerpDouble(_from, _to, t) ?? _to;
+  double _applyRubberBand(double rawPos, double maxPos) {
+    if (rawPos < 0) {
+      return -0.22 * (1 - math.exp(rawPos * 3.0));
+    }
+    if (rawPos > maxPos) {
+      final over = rawPos - maxPos;
+      return maxPos + 0.22 * (1 - math.exp(-over * 3.0));
+    }
+    return rawPos;
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _posController.dispose();
+    _pressController.dispose();
     super.dispose();
   }
 
@@ -564,240 +594,243 @@ class _LiquidTabBarState extends State<LiquidTabBar>
   Widget build(BuildContext context) {
     final p = paletteOf(context);
     final count = widget.items.length;
+    final maxSlot = (count - 1).toDouble();
 
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 360),
-        child: Container(
-          height: 56,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            boxShadow: [
-              BoxShadow(
-                color: p.shadow.withValues(alpha: 0.14),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
-                spreadRadius: -4,
-              ),
-              BoxShadow(
-                color: p.shadow.withValues(alpha: 0.08),
-                blurRadius: 3,
-                offset: const Offset(0, 1),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: RepaintBoundary(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(999),
-                    color: p.navTop,
-                    border: Border.all(color: p.navBorder, width: 1.0),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final slotWidth = constraints.maxWidth / count;
-                        final innerHeight = constraints.maxHeight;
+        child: AnimatedBuilder(
+          animation: _pressController,
+          builder: (context, child) {
+            final pressT = Curves.easeOutCubic.transform(
+              _pressController.value,
+            );
+            return Transform.scale(
+              scale: lerpDouble(1.0, 1.012, pressT)!,
+              child: child,
+            );
+          },
+          child: Container(
+            height: 58,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              boxShadow: [
+                BoxShadow(
+                  color: p.shadow.withValues(alpha: 0.14),
+                  blurRadius: 22,
+                  offset: const Offset(0, 8),
+                  spreadRadius: -5,
+                ),
+                BoxShadow(
+                  color: p.shadow.withValues(alpha: 0.07),
+                  blurRadius: 4,
+                  offset: const Offset(0, 1.5),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: RepaintBoundary(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [p.navTop, p.navBottom],
+                      ),
+                      border: Border.all(color: p.navBorder, width: 1.0),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4.5),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final slotWidth = constraints.maxWidth / count;
+                          final innerHeight = constraints.maxHeight;
 
-                        void updateDrag(double localX) {
-                          final pos = ((localX / slotWidth) - 0.5).clamp(
-                            0.0,
-                            (count - 1).toDouble(),
-                          );
-                          final nearest = pos.round();
-                          if (nearest != widget.index) {
-                            widget.onChanged(nearest);
-                          }
-                          setState(() => _dragPos = pos);
-                        }
-
-                        return GestureDetector(
-                          behavior: HitTestBehavior.translucent,
-                          onHorizontalDragStart: (d) {
-                            Haptics.tick();
-                            setState(() {
-                              _pressing = true;
-                              _dragPos = widget.index.toDouble();
-                            });
-                          },
-                          onHorizontalDragUpdate: (d) =>
-                              updateDrag(d.localPosition.dx),
-                          onHorizontalDragEnd: (_) {
-                            final current = _dragPos ?? widget.index.toDouble();
-                            final target = current.round();
-                            setState(() {
-                              _pressing = false;
-                              _dragPos = null;
-                              _from = current;
-                              _to = target.toDouble();
-                            });
-                            _controller.forward(from: 0);
-                            if (target != widget.index) {
-                              widget.onChanged(target);
-                            } else {
+                          void updateDrag(double localX, double deltaDx) {
+                            final rawPos = (localX / slotWidth) - 0.5;
+                            final pos = _applyRubberBand(rawPos, maxSlot);
+                            final nearest = pos.round().clamp(0, count - 1);
+                            if (nearest != widget.index) {
                               Haptics.tick();
+                              widget.onChanged(nearest);
                             }
-                          },
-                          onHorizontalDragCancel: () {
-                            final current = _dragPos ?? widget.index.toDouble();
-                            setState(() {
-                              _pressing = false;
-                              _dragPos = null;
-                              _from = current;
-                              _to = widget.index.toDouble();
-                            });
-                            _controller.forward(from: 0);
-                          },
-                          child: Stack(
-                            children: [
-                              // Liquid sliding capsule indicator
-                              AnimatedBuilder(
-                                animation: _controller,
-                                builder: (context, _) {
-                                  final double leftSlot;
-                                  final double rightSlot;
-                                  if (_dragPos != null) {
-                                    leftSlot = _dragPos!;
-                                    rightSlot = _dragPos! + 1;
-                                  } else {
-                                    final t = _controller.value;
-                                    final fast = Curves.easeOutCubic.transform(
-                                      t,
-                                    );
-                                    final slow = Curves.easeInOutCubic
-                                        .transform(t);
-                                    if (_to >= _from) {
-                                      leftSlot = lerpDouble(_from, _to, slow)!;
-                                      rightSlot = lerpDouble(
-                                        _from + 1,
-                                        _to + 1,
-                                        fast,
-                                      )!;
-                                    } else {
-                                      leftSlot = lerpDouble(_from, _to, fast)!;
-                                      rightSlot = lerpDouble(
-                                        _from + 1,
-                                        _to + 1,
-                                        slow,
-                                      )!;
-                                    }
-                                  }
-                                  final stretch = (rightSlot - leftSlot - 1.0)
-                                      .clamp(0.0, 1.0);
-                                  final leftPx = leftSlot * slotWidth;
-                                  final widthPx =
-                                      (rightSlot - leftSlot) * slotWidth;
-                                  final vInset = stretch * 3.5;
+                            // Smooth instantaneous velocity in slots/sec
+                            final instantV = (deltaDx / slotWidth) * 60.0;
+                            _dragVelocity = lerpDouble(
+                              _dragVelocity,
+                              instantV,
+                              0.35,
+                            )!;
+                            _posController.value = pos;
+                          }
 
-                                  return Positioned(
-                                    left: leftPx,
-                                    top: vInset,
-                                    width: widthPx,
-                                    height: innerHeight - vInset * 2,
-                                    child: AnimatedScale(
-                                      scale: _pressing ? 1.04 : 1.0,
-                                      duration: const Duration(
-                                        milliseconds: 140,
-                                      ),
-                                      curve: Curves.easeOutCubic,
-                                      child: AnimatedContainer(
-                                        duration: const Duration(
-                                          milliseconds: 260,
-                                        ),
-                                        curve: Curves.easeOutCubic,
-                                        decoration: BoxDecoration(
-                                          borderRadius: BorderRadius.circular(
-                                            999,
-                                          ),
-                                          gradient: LinearGradient(
-                                            begin: Alignment.topCenter,
-                                            end: Alignment.bottomCenter,
-                                            colors: [
-                                              p.navIndicatorTop,
-                                              p.navIndicatorBottom,
-                                            ],
-                                          ),
-                                          border: Border.all(
-                                            color: p.navIndicatorBorder,
-                                            width: 0.9,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            // Four primary app destinations
-                              Row(
-                                children: [
-                                  for (final (i, item) in widget.items.indexed)
-                                    Expanded(
-                                      child: PressScale(
-                                        scale: 0.92,
-                                        child: Material(
-                                          type: MaterialType.transparency,
-                                          child: InkWell(
+                          return GestureDetector(
+                            behavior: HitTestBehavior.translucent,
+                            onHorizontalDragStart: (d) {
+                              Haptics.tick();
+                              _dragging = true;
+                              _dragVelocity = 0.0;
+                              _posController.stop();
+                              _pressController.forward();
+                            },
+                            onHorizontalDragUpdate: (d) =>
+                                updateDrag(d.localPosition.dx, d.delta.dx),
+                            onHorizontalDragEnd: (d) {
+                              _dragging = false;
+                              _pressController.reverse();
+                              final velocitySlots =
+                                  ((d.primaryVelocity ?? 0.0) / slotWidth)
+                                      .clamp(-14.0, 14.0);
+                              final projected =
+                                  _posController.value + velocitySlots * 0.055;
+                              final target = projected.round().clamp(
+                                0,
+                                count - 1,
+                              );
+                              _dragVelocity = 0.0;
+                              _springTo(
+                                target.toDouble(),
+                                velocity: velocitySlots * 0.65,
+                              );
+                              if (target != widget.index) {
+                                widget.onChanged(target);
+                              } else {
+                                Haptics.tick();
+                              }
+                            },
+                            onHorizontalDragCancel: () {
+                              _dragging = false;
+                              _dragVelocity = 0.0;
+                              _pressController.reverse();
+                              _springTo(widget.index.toDouble());
+                            },
+                            child: AnimatedBuilder(
+                              animation: Listenable.merge([
+                                _posController,
+                                _pressController,
+                              ]),
+                              builder: (context, _) {
+                                final center = _posController.value;
+                                final velocity = _dragging
+                                    ? _dragVelocity
+                                    : _posController.velocity;
+                                final speed = velocity.abs();
+                                final pressT = Curves.easeOutCubic.transform(
+                                  _pressController.value,
+                                );
+
+                                // Velocity-coupled liquid droplet stretch & squash
+                                final stretch = (speed * 0.026).clamp(
+                                  0.0,
+                                  0.32,
+                                );
+                                final dir = velocity >= 0 ? 1.0 : -1.0;
+                                // Leading edge extends slightly more than trailing edge
+                                final leadExpand = stretch * 0.65;
+                                final trailExpand = stretch * 0.35;
+                                final leftSlot =
+                                    center -
+                                    (dir >= 0 ? trailExpand : leadExpand);
+                                final rightSlot =
+                                    center +
+                                    1.0 +
+                                    (dir >= 0 ? leadExpand : trailExpand);
+
+                                final leftPx = (leftSlot * slotWidth).clamp(
+                                  -slotWidth * 0.08,
+                                  constraints.maxWidth - slotWidth * 0.92,
+                                );
+                                final rightPx = (rightSlot * slotWidth).clamp(
+                                  slotWidth * 0.92,
+                                  constraints.maxWidth + slotWidth * 0.08,
+                                );
+                                final widthPx = math.max(
+                                  slotWidth * 0.92,
+                                  rightPx - leftPx,
+                                );
+                                final vInset =
+                                    (stretch * 5.0 - pressT * 1.2).clamp(
+                                      0.0,
+                                      5.0,
+                                    );
+                                final sheenAlpha =
+                                    (0.45 + stretch * 0.9 + pressT * 0.25)
+                                        .clamp(0.0, 0.85);
+
+                                return Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    // Liquid glass sliding capsule with velocity stretch & specular sheen
+                                    Positioned(
+                                      left: leftPx,
+                                      top: vInset,
+                                      width: widthPx,
+                                      height: innerHeight - vInset * 2,
+                                      child: Transform.scale(
+                                        scale: lerpDouble(
+                                          1.0,
+                                          1.045,
+                                          pressT,
+                                        )!,
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
                                             borderRadius: BorderRadius.circular(
                                               999,
                                             ),
-                                            splashColor: Colors.transparent,
-                                            highlightColor: Colors.transparent,
-                                            onTap: () => widget.onChanged(i),
-                                            child: Center(
-                                              child: Column(
-                                                mainAxisSize: MainAxisSize.min,
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment.center,
-                                                children: [
-                                                  AnimatedScale(
-                                                    scale: widget.index == i
-                                                        ? 1.08
-                                                        : 0.98,
-                                                    duration: const Duration(
-                                                      milliseconds: 220,
-                                                    ),
-                                                    curve: Curves.easeOutBack,
-                                                    child: AnimatedSwitcher(
-                                                      duration: const Duration(
-                                                        milliseconds: 180,
-                                                      ),
-                                                      child: Icon(
-                                                        widget.index == i
-                                                            ? item.activeIcon
-                                                            : item.icon,
-                                                        key: ValueKey(
-                                                          widget.index == i,
-                                                        ),
-                                                        size: 20,
-                                                        color: widget.index == i
-                                                            ? p.navActiveFg
-                                                            : p.navInactiveFg,
-                                                      ),
-                                                    ),
+                                            gradient: LinearGradient(
+                                              begin: Alignment.topCenter,
+                                              end: Alignment.bottomCenter,
+                                              colors: [
+                                                p.navIndicatorTop,
+                                                p.navIndicatorBottom,
+                                              ],
+                                            ),
+                                            border: Border.all(
+                                              color: p.navIndicatorBorder,
+                                              width: 0.9,
+                                            ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: p.shadow.withValues(
+                                                  alpha: lerpDouble(
+                                                    0.06,
+                                                    0.14,
+                                                    (pressT + stretch * 1.5)
+                                                        .clamp(0.0, 1.0),
+                                                  )!,
+                                                ),
+                                                blurRadius: lerpDouble(
+                                                  6,
+                                                  12,
+                                                  pressT,
+                                                )!,
+                                                offset: Offset(
+                                                  0,
+                                                  lerpDouble(1.5, 3.0, pressT)!,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          child: DecoratedBox(
+                                            decoration: BoxDecoration(
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                              gradient: LinearGradient(
+                                                begin: Alignment.topCenter,
+                                                end: Alignment.bottomCenter,
+                                                stops: const [0.0, 0.45, 1.0],
+                                                colors: [
+                                                  Colors.white.withValues(
+                                                    alpha: sheenAlpha,
                                                   ),
-                                                  const SizedBox(height: 2),
-                                                  AnimatedDefaultTextStyle(
-                                                    duration: const Duration(
-                                                      milliseconds: 200,
-                                                    ),
-                                                    style: TextStyle(
-                                                      fontSize: 11,
-                                                      letterSpacing: 0.2,
-                                                      fontWeight:
-                                                          widget.index == i
-                                                          ? FontWeight.w600
-                                                          : FontWeight.w500,
-                                                      color: widget.index == i
-                                                          ? p.navActiveFg
-                                                          : p.navInactiveFg,
-                                                    ),
-                                                    child: Text(item.label),
+                                                  Colors.white.withValues(
+                                                    alpha: sheenAlpha * 0.12,
                                                   ),
+                                                  Colors.transparent,
                                                 ],
                                               ),
                                             ),
@@ -805,17 +838,141 @@ class _LiquidTabBarState extends State<LiquidTabBar>
                                         ),
                                       ),
                                     ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+                                    // Continuous proximity-reactive destinations
+                                    Row(
+                                      children: [
+                                        for (final (i, item)
+                                            in widget.items.indexed)
+                                          Expanded(
+                                            child: _LiquidTabSlot(
+                                              item: item,
+                                              focus: Curves.easeOutCubic
+                                                  .transform(
+                                                    (1.0 - (center - i).abs())
+                                                        .clamp(0.0, 1.0),
+                                                  ),
+                                              pressed: _pressedIndex == i,
+                                              activeFg: p.navActiveFg,
+                                              inactiveFg: p.navInactiveFg,
+                                              onPressChanged: (down) {
+                                                setState(
+                                                  () => _pressedIndex =
+                                                      down ? i : null,
+                                                );
+                                              },
+                                              onTap: () {
+                                                if (i == widget.index) {
+                                                  Haptics.tick();
+                                                  // Playful micro-nudge when re-tapping active tab
+                                                  _springTo(
+                                                    i.toDouble(),
+                                                    velocity: 1.6,
+                                                  );
+                                                  return;
+                                                }
+                                                widget.onChanged(i);
+                                              },
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LiquidTabSlot extends StatelessWidget {
+  final LiquidTabItem item;
+  final double focus;
+  final bool pressed;
+  final Color activeFg;
+  final Color inactiveFg;
+  final ValueChanged<bool> onPressChanged;
+  final VoidCallback onTap;
+
+  const _LiquidTabSlot({
+    required this.item,
+    required this.focus,
+    required this.pressed,
+    required this.activeFg,
+    required this.inactiveFg,
+    required this.onPressChanged,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = Color.lerp(inactiveFg, activeFg, focus) ?? activeFg;
+    final iconScale = lerpDouble(0.95, 1.08, focus)!;
+    final iconOffsetY = lerpDouble(0.6, -1.2, focus)!;
+    final isActive = focus > 0.5;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => onPressChanged(true),
+      onTapUp: (_) => onPressChanged(false),
+      onTapCancel: () => onPressChanged(false),
+      onTap: onTap,
+      child: AnimatedScale(
+        scale: pressed ? 0.90 : 1.0,
+        duration: Duration(milliseconds: pressed ? 90 : 220),
+        curve: pressed ? Curves.easeOutCubic : Curves.easeOutBack,
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Transform.translate(
+                offset: Offset(0, iconOffsetY),
+                child: Transform.scale(
+                  scale: iconScale,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 160),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, anim) => FadeTransition(
+                      opacity: anim,
+                      child: ScaleTransition(
+                        scale: Tween(begin: 0.88, end: 1.0).animate(anim),
+                        child: child,
+                      ),
+                    ),
+                    child: Icon(
+                      isActive ? item.activeIcon : item.icon,
+                      key: ValueKey(isActive),
+                      size: 20,
+                      color: fg,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                item.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  letterSpacing: lerpDouble(0.1, 0.25, focus),
+                  fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+                  color: fg,
+                ),
+              ),
+            ],
           ),
         ),
       ),

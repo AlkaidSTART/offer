@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'glass.dart';
 import 'model.dart';
+import 'notifications.dart';
 import 'router.dart';
 
 export 'home/home_page.dart';
@@ -20,10 +23,102 @@ Future<void> main() async {
   );
 }
 
-class MyApp extends ConsumerWidget {
+class MyApp extends ConsumerStatefulWidget {
   const MyApp({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends ConsumerState<MyApp> {
+  StreamSubscription<NotificationTapTarget>? _tapSub;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_initNotifications);
+  }
+
+  Future<void> _initNotifications() async {
+    if (!mounted) return;
+    final service = ref.read(notificationServiceProvider);
+    await service.initialize();
+    if (!mounted) return;
+
+    _tapSub = service.taps.listen(_handleNotificationTap);
+    final launchTarget = service.takePendingLaunchTarget();
+    if (launchTarget != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _handleNotificationTap(launchTarget);
+      });
+    }
+
+    final opts = ref.read(settings);
+    if (pushEnabledOf(opts)) {
+      await _syncNotifications();
+    }
+  }
+
+  Future<void> _syncNotifications() async {
+    final opts = ref.read(settings);
+    await ref.read(notificationServiceProvider).sync(
+      enabled: pushEnabledOf(opts),
+      applications: ref.read(board),
+      customList: ref.read(countdowns),
+      leadMinutes: pushLeadMinutesOf(opts),
+    );
+  }
+
+  void _handleNotificationTap(NotificationTapTarget target) {
+    final router = ref.read(routerProvider);
+    switch (target) {
+      case ApplicationTapTarget(:final company, :final role, :final batch):
+        final rows = ref.read(board);
+        Application? matched;
+        for (final a in rows) {
+          if (a.visible &&
+              a.company == company &&
+              a.role == role &&
+              a.batch == batch) {
+            matched = a;
+            break;
+          }
+        }
+        if (matched != null) {
+          router.go(AppRoutes.applications);
+          router.push(AppRoutes.timeline, extra: matched);
+        } else {
+          router.go(AppRoutes.overview);
+        }
+      case CustomCountdownTapTarget():
+        router.go(AppRoutes.overview);
+    }
+  }
+
+  @override
+  void dispose() {
+    _tapSub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen<List<Application>>(board, (_, _) {
+      if (pushEnabledOf(ref.read(settings))) {
+        unawaited(_syncNotifications());
+      }
+    });
+    ref.listen<List<CustomCountdown>>(countdowns, (_, _) {
+      if (pushEnabledOf(ref.read(settings))) {
+        unawaited(_syncNotifications());
+      }
+    });
+    ref.listen<(bool, String)>(
+      settings.select(
+        (s) => (pushEnabledOf(s), pushLeadMinutesOf(s).join(',')),
+      ),
+      (_, _) => unawaited(_syncNotifications()),
+    );
+
     final router = ref.watch(routerProvider);
     final mode = AppThemeMode.fromKey(
       ref.watch(settings.select((s) => s['theme'] as String?)),
